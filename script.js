@@ -987,13 +987,18 @@ class Game {
     const focusedId = document.activeElement && document.activeElement.dataset.mechanismId;
     list.replaceChildren();
     for (const mechanism of this.mechanisms) {
+      const calibrated = mechanism.isCalibrated();
       const button = document.createElement("button");
       button.type = "button";
-      button.className = `mechanism-chip${mechanism.isCalibrated() ? " is-calibrated" : ""}`;
+      button.className = `mechanism-chip${calibrated ? " is-calibrated" : ""}`;
       button.dataset.mechanismId = mechanism.id;
       button.disabled = ["playing", "complete", "failed"].includes(this.state);
       button.setAttribute("aria-pressed", String(mechanism.id === this.selectedId));
-      button.textContent = `${mechanism.name}${mechanism.isCalibrated() ? " ✓" : ""}`;
+      const alignmentState = mechanism.type === "bridge"
+        ? calibrated ? "safe alignment" : "unsafe alignment"
+        : calibrated ? "synchronized" : "needs calibration";
+      button.setAttribute("aria-label", `${mechanism.name}, ${alignmentState}`);
+      button.textContent = `${mechanism.name}${calibrated ? " ✓" : ""}`;
       button.addEventListener("click", () => this.selectMechanism(mechanism.id));
       list.append(button);
     }
@@ -1366,8 +1371,11 @@ class Game {
     ctx.restore();
   }
 
-  drawRail(ctx, x1, y1, x2, y2, selected) {
+  drawRail(ctx, x1, y1, x2, y2, selected, bridgeSafe = null) {
     ctx.save();
+    const defaultAccent = selected ? "#e4b46e" : "#a6764c";
+    const accent = bridgeSafe ? selected ? "#d3e2b9" : "#9eaf82" : defaultAccent;
+    const endAccent = bridgeSafe ? "#b9d39b" : "#d5a666";
     const dx = x2 - x1;
     const dy = y2 - y1;
     const length = Math.hypot(dx, dy);
@@ -1420,7 +1428,7 @@ class Game {
     ctx.beginPath();
     ctx.moveTo(x1 + normalX * 3, y1 + normalY * 3);
     ctx.lineTo(x2 + normalX * 3, y2 + normalY * 3);
-    ctx.strokeStyle = selected ? "#e4b46e" : "#a6764c";
+    ctx.strokeStyle = accent;
     ctx.lineWidth = 4;
     ctx.stroke();
     ctx.beginPath();
@@ -1429,7 +1437,7 @@ class Game {
     ctx.strokeStyle = "rgba(191, 197, 190, 0.7)";
     ctx.lineWidth = 1.4;
     ctx.stroke();
-    ctx.fillStyle = "#d5a666";
+    ctx.fillStyle = endAccent;
     for (const [x, y] of [[x1, y1], [x2, y2]]) {
       ctx.beginPath();
       ctx.arc(x, y, 4, 0, Math.PI * 2);
@@ -1445,12 +1453,16 @@ class Game {
 
   drawBridge(ctx, bridge) {
     const selected = this.selectedId === bridge.id;
+    const bridgeSafe = bridge.isCalibrated();
+    const pinColor = bridgeSafe
+      ? selected ? "#d3e2b9" : "#9eaf82"
+      : selected ? "#f0c77e" : "#bd8053";
     const [from, to] = bridge.endpoints();
-    this.drawRail(ctx, from[0], from[1], to[0], to[1], selected);
+    this.drawRail(ctx, from[0], from[1], to[0], to[1], selected, bridgeSafe);
     ctx.save();
     ctx.translate(bridge.x, bridge.y);
     ctx.rotate(bridge.angle);
-    ctx.fillStyle = selected ? "#f0c77e" : "#bd8053";
+    ctx.fillStyle = pinColor;
     ctx.beginPath();
     ctx.arc(0, 0, 5, 0, Math.PI * 2);
     ctx.fill();

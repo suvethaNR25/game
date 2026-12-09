@@ -33,6 +33,10 @@ browsers do not allow a page to close a tab it did not open.
 Complete a chamber to unlock the next one. Your best score for each chamber is
 kept locally.
 
+Calibrated bridges glow green; bridges that still need adjustment remain
+bronze. A bridge is safe within half a degree of its route angle, and the
+release control stays locked until every bridge and gear mechanism is safe.
+
 The marble moves with gravity-driven velocity, rolling and air friction, and
 substepped collision resolution against the route segments. Restarting a
 chamber resets the marble's position, velocity, and rotation.
