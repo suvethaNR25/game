@@ -49,6 +49,10 @@ gear arrangement. Animated fire and drifting embers light the charcoal piles,
 bronze and iron gears, and riveted metal tracks. The scene is drawn at runtime
 on Canvas, so no external assets or network access are required.
 
+Coupled gears are connected in a gear train: neighboring gears turn in opposite
+directions according to their tooth-count ratio. Gear alignment and train
+synchronization are both required before a chamber is calibrated.
+
 ## Browser support
 
 Use a current browser with Canvas 2D, ES6 classes, Pointer Events, and

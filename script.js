@@ -136,6 +136,77 @@ const ROOM_THEMES = [
   }
 ];
 
+function angleDifference(angle, target) {
+  let difference = angle - target;
+  while (difference > Math.PI) difference -= Math.PI * 2;
+  while (difference < -Math.PI) difference += Math.PI * 2;
+  return difference;
+}
+
+class Gear {
+  constructor(config) {
+    this.id = config.id;
+    this.x = config.x;
+    this.y = config.y;
+    this.radius = config.radius;
+    this.teeth = config.teeth;
+    this.material = config.material;
+    this.angle = config.angle;
+    this.renderAngle = config.angle;
+  }
+
+  update(dt) {
+    const difference = angleDifference(this.angle, this.renderAngle);
+    this.renderAngle += difference * Math.min(1, dt * 14);
+    if (Math.abs(difference) < 0.001) this.renderAngle = this.angle;
+  }
+}
+
+class GearTrain {
+  constructor(gears, connections) {
+    this.gears = gears;
+    this.gearsById = new Map(gears.map((gear) => [gear.id, gear]));
+    this.connections = connections;
+  }
+
+  rotateFrom(id, rotation) {
+    const source = this.gearsById.get(id);
+    if (!source) return;
+    source.angle += rotation;
+    const queue = [source];
+    const visited = new Set([source.id]);
+
+    while (queue.length) {
+      const current = queue.shift();
+      for (const connection of this.connections) {
+        const neighborId = connection.from === current.id
+          ? connection.to
+          : connection.to === current.id ? connection.from : null;
+        if (!neighborId || visited.has(neighborId)) continue;
+        const neighbor = this.gearsById.get(neighborId);
+        if (!neighbor) continue;
+        neighbor.angle = -current.angle * current.teeth / neighbor.teeth;
+        visited.add(neighborId);
+        queue.push(neighbor);
+      }
+    }
+  }
+
+  isSynchronized() {
+    return this.connections.every((connection) => {
+      const from = this.gearsById.get(connection.from);
+      const to = this.gearsById.get(connection.to);
+      if (!from || !to) return false;
+      const expected = -from.angle * from.teeth / to.teeth;
+      return Math.abs(angleDifference(to.angle, expected)) < 0.001;
+    });
+  }
+
+  update(dt) {
+    this.gears.forEach((gear) => gear.update(dt));
+  }
+}
+
 class Mechanism {
   constructor(config, type) {
     this.id = config.id;
@@ -152,7 +223,35 @@ class Mechanism {
       this.y = (config.from[1] + config.to[1]) / 2;
       this.length = Math.hypot(config.to[0] - config.from[0], config.to[1] - config.from[1]);
     }
-    this.angle = this.targetAngle() + this.offset * Math.PI / 180;
+    this._angle = this.targetAngle() + this.offset * Math.PI / 180;
+    if (type === "gear") {
+      const gearOffset = 22;
+      const radius = 23;
+      this.gearTrain = new GearTrain([
+        new Gear({
+          id: `${this.id}-driver`,
+          x: this.x - gearOffset,
+          y: this.y,
+          radius,
+          teeth: 12,
+          material: "bronze",
+          angle: this._angle
+        }),
+        new Gear({
+          id: `${this.id}-follower`,
+          x: this.x + gearOffset,
+          y: this.y,
+          radius,
+          teeth: 12,
+          material: "iron",
+          angle: -this._angle
+        })
+      ], [{ from: `${this.id}-driver`, to: `${this.id}-follower` }]);
+    }
+  }
+
+  get angle() {
+    return this.gearTrain ? this.gearTrain.gears[0].angle : this._angle;
   }
 
   targetAngle() {
@@ -161,18 +260,20 @@ class Mechanism {
   }
 
   rotate(direction, increment = STEP) {
-    this.angle += direction * increment;
+    if (this.gearTrain) {
+      this.gearTrain.rotateFrom(`${this.id}-driver`, direction * increment);
+    } else {
+      this._angle += direction * increment;
+    }
   }
 
   calibrationError() {
-    let difference = this.angle - this.targetAngle();
-    while (difference > Math.PI) difference -= Math.PI * 2;
-    while (difference < -Math.PI) difference += Math.PI * 2;
-    return difference;
+    return angleDifference(this.angle, this.targetAngle());
   }
 
   isCalibrated() {
-    return Math.abs(this.calibrationError()) <= FINE_STEP / 2;
+    const aligned = Math.abs(this.calibrationError()) <= FINE_STEP / 2;
+    return aligned && (!this.gearTrain || this.gearTrain.isSynchronized());
   }
 
   endpoints() {
@@ -616,6 +717,9 @@ class Game {
   }
 
   update(dt) {
+    for (const mechanism of this.mechanisms) {
+      if (mechanism.gearTrain) mechanism.gearTrain.update(dt);
+    }
     if (this.state !== "playing" || !this.marble) return;
     this.elapsed += dt;
     this.marble.update(dt, this.getSegments());
@@ -1245,12 +1349,8 @@ class Game {
   drawGearPair(ctx, mechanism) {
     const selected = this.selectedId === mechanism.id;
     const calibrated = mechanism.isCalibrated();
-    const radius = 23;
-    const gap = 22;
-    for (let index = 0; index < 2; index += 1) {
-      const x = mechanism.x + (index === 0 ? -gap : gap);
-      const phase = index === 0 ? mechanism.angle : -mechanism.angle;
-      this.drawGear(ctx, x, mechanism.y, radius, phase, selected, calibrated, index === 0 ? "bronze" : "iron");
+    for (const gear of mechanism.gearTrain.gears) {
+      this.drawGear(ctx, gear.x, gear.y, gear.radius, gear.renderAngle, selected, calibrated, gear.material, gear.teeth);
     }
     ctx.save();
     ctx.fillStyle = selected ? "#f1cc86" : "#c6975e";
@@ -1267,8 +1367,7 @@ class Game {
     ctx.restore();
   }
 
-  drawGear(ctx, x, y, radius, phase, selected, calibrated, material) {
-    const teeth = 12;
+  drawGear(ctx, x, y, radius, phase, selected, calibrated, material, teeth = 12) {
     const palette = material === "iron"
       ? { body: "#4b5558", edge: "#aeb8b6", hub: "#222a2c", hubEdge: "#879493" }
       : { body: "#9b6036", edge: "#dfa164", hub: "#42291d", hubEdge: "#c18a57" };
