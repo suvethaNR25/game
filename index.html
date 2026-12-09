@@ -8,12 +8,38 @@
     <link rel="stylesheet" href="style.css">
   </head>
   <body>
-    <main>
-      <h1>Blacksmith Bellows: The Gearbound Bridges</h1>
-      <canvas id="game-canvas" aria-label="Blacksmith Bellows game area">
-        Your browser does not support HTML canvas.
-      </canvas>
-      <p id="game-status" role="status">Forge chamber ready.</p>
+    <header class="site-header">
+      <a class="brand" href="#main-menu" aria-label="Blacksmith Bellows home">
+        <span class="brand-mark" aria-hidden="true">BB</span>
+        <span>Blacksmith Bellows</span>
+      </a>
+      <p class="subtitle">The Gearbound Bridges</p>
+    </header>
+
+    <main id="game">
+      <section id="main-menu" class="screen" aria-labelledby="game-title">
+        <p class="eyebrow">A mechanical puzzle adventure</p>
+        <h1 id="game-title">The Gearbound Bridges</h1>
+        <p class="intro">Set the forge in motion. Find the alignment. Guide every marble home.</p>
+        <nav class="menu-actions" aria-label="Main menu">
+          <button id="play-button" type="button">Enter the forge</button>
+          <button id="level-select-button" type="button">Choose a chamber</button>
+        </nav>
+      </section>
+
+      <section id="level-select" class="screen" aria-labelledby="level-select-title" hidden>
+        <h2 id="level-select-title">Choose a chamber</h2>
+        <ol class="level-list">
+          <li><button type="button" data-level="1">01 <span>The First Forge</span></button></li>
+          <li><button type="button" data-level="2">02 <span>Coupled Gear Chamber</span></button></li>
+          <li><button type="button" data-level="3">03 <span>The Cinder Maze</span></button></li>
+          <li><button type="button" data-level="4">04 <span>The Ironworks Challenge</span></button></li>
+          <li><button type="button" data-level="5">05 <span>The Master Blacksmith</span></button></li>
+        </ol>
+        <button id="back-to-menu" type="button">Back to the forge</button>
+      </section>
+
+      <p id="game-status" role="status" aria-live="polite">Forge chamber ready.</p>
     </main>
     <script src="script.js" defer></script>
   </body>
