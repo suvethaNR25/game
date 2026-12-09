@@ -48,6 +48,7 @@
           <p><kbd>Space</kbd><span>Release marble</span></p>
           <p><kbd>R</kbd><span>Restart chamber</span></p>
           <p><kbd>Esc</kbd><span>Pause</span></p>
+          <p><span class="control-key">Sound</span><span>Toggle music and effects</span></p>
           <p><span class="control-key">Pointer</span><span>Select or drag mechanisms</span></p>
           <p><span class="control-key">Screw</span><span>Rotate selected mechanism 5°</span></p>
           <p><span class="control-key">Micrometer</span><span>Fine adjustment by 1°</span></p>
@@ -82,8 +83,10 @@
           <div>
             <p class="eyebrow">Current chamber</p>
             <h2 id="level-title">The First Forge</h2>
+            <p id="level-objective" class="level-objective"></p>
           </div>
           <div class="game-actions" aria-label="Game controls">
+            <button id="audio-button" class="button button-secondary button-small" type="button" aria-pressed="false" aria-label="Mute music and sound effects">Sound: On</button>
             <button id="pause-button" class="button button-secondary button-small" type="button" aria-label="Pause game">Pause</button>
             <button id="restart-button" class="button button-secondary button-small" type="button" aria-label="Restart level">Restart</button>
           </div>
@@ -92,14 +95,14 @@
         <dl class="game-hud" aria-label="Game status">
           <div><dt>Phase</dt><dd id="phase-value">Calibration</dd></div>
           <div><dt>Score</dt><dd id="score-value">—</dd></div>
-          <div><dt>Time</dt><dd id="timer-value">00:00</dd></div>
-          <div><dt>Marble</dt><dd id="marble-status">Waiting</dd></div>
+          <div><dt>Time left</dt><dd id="timer-value">00:45</dd></div>
+          <div><dt>Marbles</dt><dd id="marble-status">Waiting</dd></div>
           <div><dt>Calibration</dt><dd id="calibration-progress">0%</dd></div>
           <div><dt>Gears</dt><dd id="gear-status">Uncoupled</dd></div>
         </dl>
 
         <div class="game-stage">
-          <canvas id="game-canvas" aria-label="Mechanical puzzle chamber. Click a bridge or gear pair to select it.">
+          <canvas id="game-canvas" aria-label="Mechanical puzzle chamber. Click a bridge or gear train to select it.">
             Your browser does not support HTML canvas.
           </canvas>
           <div class="stage-caption">
@@ -169,7 +172,7 @@
     <dialog id="game-over-dialog" aria-labelledby="game-over-title">
       <p class="eyebrow">Try another approach</p>
       <h2 id="game-over-title">The forge faltered</h2>
-      <p id="game-over-summary">The marble needs another attempt.</p>
+      <p id="game-over-summary">The run has ended. Calibrate and try again.</p>
       <div class="dialog-actions">
         <button id="retry-button" class="button button-primary" type="button">Try again</button>
         <button id="game-over-menu-button" class="button button-secondary" type="button">Return to menu</button>
@@ -179,7 +182,7 @@
     <dialog id="victory-dialog" aria-labelledby="victory-title">
       <p class="eyebrow">Masterwork complete</p>
       <h2 id="victory-title">The bridges are gearbound</h2>
-      <p>Every route is safe. The forge is yours.</p>
+      <p>All five chambers are forged. Every route is safe, every gear train is synchronized, and the Master Blacksmith has completed the final route.</p>
       <div class="dialog-actions">
         <button id="victory-menu-button" class="button button-primary" type="button">Return to menu</button>
       </div>

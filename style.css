@@ -296,6 +296,10 @@ kbd,
   cursor: not-allowed;
 }
 
+.level-list button.completed .level-lock {
+  color: var(--green);
+}
+
 .level-number,
 .level-lock {
   color: var(--gold);
@@ -333,8 +337,18 @@ kbd,
   font-size: clamp(1.45rem, 4vw, 2rem);
 }
 
+.level-objective {
+  max-width: 660px;
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
 .game-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
   gap: 0.5rem;
 }
 
@@ -631,6 +645,19 @@ dialog > p:not(.eyebrow) {
     padding: 0;
   }
 
+  .game-header {
+    align-items: start;
+  }
+
+  .game-actions {
+    flex: 0 0 auto;
+  }
+
+  .game-actions .button {
+    padding: 0.4rem 0.55rem;
+    font-size: 0.7rem;
+  }
+
   .game-hud {
     grid-template-columns: repeat(3, 1fr);
   }
@@ -656,6 +683,15 @@ dialog > p:not(.eyebrow) {
 @media (max-width: 460px) {
   .subtitle {
     font-size: 0.62rem;
+  }
+
+  .game-header {
+    flex-wrap: wrap;
+  }
+
+  .game-actions {
+    width: 100%;
+    justify-content: flex-start;
   }
 
   .instruction-controls {

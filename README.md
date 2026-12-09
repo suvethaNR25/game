@@ -2,9 +2,9 @@
 
 A blacksmith-themed mechanical puzzle game built with HTML5, CSS3, modern
 JavaScript, and the HTML5 Canvas API. Calibrate narrow bridges, synchronize
-coupled gears, and guide a rolling marble to the end of each interconnected
-route. The game runs entirely in the browser and needs no backend or runtime
-dependencies.
+coupled gears, and guide multiple rolling marbles through interconnected
+routes. The five chambers run entirely in the browser with no backend or
+runtime dependencies.
 
 ## Run locally
 
@@ -18,34 +18,33 @@ browsers do not allow a page to close a tab it did not open.
 
 ## How to play
 
-1. Select an open chamber and choose a bridge or gear pair.
+1. Select an unlocked chamber and choose a bridge or gear train.
 2. Use the screw-thimble controls for five-degree turns, then use the
    micrometer's **−1° / +1°** controls for fine adjustment. **A / D** or the
    arrow keys also turn the selected component; you can select and drag a
-   bridge or gear pair on the canvas.
-3. Align every bridge and puzzle ring to within half a degree. Gear rings
-   rotate together with their connected gears and stop at their mechanical
-   limits. The release control unlocks when all rings and the full route are
-   calibrated.
-4. Release the marble with the button or **Space**. Use **R** to restart and
-   **Esc** to pause.
+   bridge or gear train on the canvas.
+3. Align every bridge and gear system to the chamber's displayed tolerance.
+   The release control unlocks only after all systems are calibrated.
+4. Release the marbles with the button or **Space**. Watch the timer, timed
+   drafts, and moving gates; every marble must reach the exit. Use **R** to
+   restart instantly and **Esc** to pause.
 
-Complete a chamber to unlock the next one. Your best score for each chamber is
-kept locally.
+Complete a chamber to unlock the next one. Completed chambers and each
+chamber's best score are saved locally and shown in level selection.
 
-Calibrated bridges glow green; bridges that still need adjustment remain
-bronze. A bridge is safe within half a degree of its route angle, and the
-release control stays locked until every bridge and gear mechanism is safe.
+Calibrated bridges and gear systems glow green; systems that still need
+adjustment remain bronze. The final Master Blacksmith chamber tightens the
+alignment tolerance to a quarter degree.
 
-The marble moves with gravity-driven velocity, rolling and air friction, and
-substepped collision resolution against the route segments. Restarting a
-chamber resets the marble's position, velocity, and rotation.
+Marbles roll with slope-based acceleration and friction. Substepped movement
+keeps them on each bridge segment; moving gates stop them on collision, and
+charcoal gusts push them backward. The countdown ends in a retryable game-over
+screen if time expires.
 
-Charcoal drafts warn before each timed gust, then push the marble while it is
-within range. Follow the animated warning and updraft markers, and use the
-green safe zones along the route for shelter. Each 7.5-second cycle gives a
-1.7-second warning before a 2.2-second gust. Draft timing pauses with the game
-and restarts with each chamber.
+Charcoal drafts warn before each timed gust, then push marbles on exposed
+bridges. Draft timing pauses with the game and restarts with each chamber.
+Sound effects and synthesized ambient music start after gameplay begins and
+can be muted with the in-game sound control.
 
 ## Project structure
 
@@ -61,9 +60,9 @@ blacksmith-bellows/
 ```
 
 Each chamber has its own foundry wall, furnaces, iron pipework, and decorative
-gear arrangement. Animated fire and drifting embers light the charcoal piles,
-bronze and iron gears, and riveted metal tracks. The scene is drawn at runtime
-on Canvas, so no external assets or network access are required.
+gear arrangement. Animated furnace glow, smoke, gears, rolling marbles, and
+draft markers are drawn at runtime on Canvas, so no external assets or network
+access are required.
 
 ## Cinder Maze and Ironworks
 
@@ -78,14 +77,26 @@ carry marbles past moving gates and timed drafts. Every bridge and gear train
 must be calibrated within half a degree before the marbles can be released;
 the chamber is complete only when all marbles reach the exit.
 
-Coupled gears are connected in a gear train: neighboring gears turn in opposite
-directions according to their tooth-count ratio. Each gear carries an animated
-puzzle ring with a reference marker and alignment target. The ring alignment
-readout shows progress, while mechanical stops prevent rotation beyond the
-train's allowed range. Every ring must align and the train must remain
-synchronized before a chamber is calibrated.
+Level 5, **The Master Blacksmith**, is the final room. Five puzzle nodes link
+eleven bridges and four coupled gear trains to a final master mechanism. Four
+marbles travel four routes through timed drafts and moving gates. All sixteen
+systems must be aligned to within a quarter degree; completing every route
+displays the final victory screen.
+
+Neighboring gears turn in opposite directions according to their tooth ratios.
+Each train has a shared alignment target, and the HUD reports synchronization
+progress. The final mechanism is included in the release interlock alongside
+every bridge and gear train.
+
+## GitHub Pages
+
+The game is a static site and requires no build step. To publish from GitHub,
+open the repository's **Settings → Pages**, choose **Deploy from a branch**,
+select the branch containing the game and the repository root (`/`), then save.
+GitHub Pages serves `index.html` and its relative `style.css` and `script.js`
+references directly.
 
 ## Browser support
 
-Use a current browser with Canvas 2D, ES6 classes, Pointer Events, and
-`localStorage` support.
+Use a current browser with Canvas 2D, ES6 classes, Pointer Events, Web Audio,
+and `localStorage` support. Audio can be muted if Web Audio is unavailable.
