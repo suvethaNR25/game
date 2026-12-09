@@ -65,6 +65,19 @@ gear arrangement. Animated fire and drifting embers light the charcoal piles,
 bronze and iron gears, and riveted metal tracks. The scene is drawn at runtime
 on Canvas, so no external assets or network access are required.
 
+## Cinder Maze and Ironworks
+
+Level 3, **The Cinder Maze**, connects three puzzle nodes with narrow,
+calibratable bridges and two coupled gear trains. Three marbles take different
+routes through the maze. Timed charcoal drafts push marbles back on exposed
+bridges; shelter at the nodes and choose the release timing carefully.
+
+Level 4, **The Ironworks Challenge**, connects four puzzle nodes using eight
+bridges, including rotating spans, and three coupled gear trains. Three routes
+carry marbles past moving gates and timed drafts. Every bridge and gear train
+must be calibrated within half a degree before the marbles can be released;
+the chamber is complete only when all marbles reach the exit.
+
 Coupled gears are connected in a gear train: neighboring gears turn in opposite
 directions according to their tooth-count ratio. Each gear carries an animated
 puzzle ring with a reference marker and alignment target. The ring alignment
