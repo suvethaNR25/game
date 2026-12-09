@@ -376,57 +376,108 @@ class Mechanism {
 
 class Marble {
   constructor(x, y) {
+    this.radius = 11;
+    this.gravity = 980;
+    this.rollingFriction = 18;
+    this.airFriction = 0.025;
+    this.launchSpeed = 360;
+    this.reset(x, y);
+  }
+
+  reset(x, y, velocityX = this.launchSpeed, velocityY = 0) {
     this.x = x;
     this.y = y;
-    this.radius = 11;
-    this.speed = 270;
-    this.segmentIndex = 0;
-    this.distanceAlong = 24;
+    this.velocityX = velocityX;
+    this.velocityY = velocityY;
     this.rotation = 0;
+    this.angularVelocity = 0;
   }
 
   update(dt, segments) {
     if (!segments.length) return;
-    const active = segments[Math.min(this.segmentIndex, segments.length - 1)];
-    const dx = active[2] - active[0];
-    const dy = active[3] - active[1];
-    const length = Math.hypot(dx, dy);
-    if (!length) return;
+    const substepCount = Math.max(1, Math.ceil(dt / (1 / 120)));
+    const substep = dt / substepCount;
 
-    this.speed = Math.max(190, Math.min(400, this.speed + 460 * (dy / length) * dt));
-    this.distanceAlong += this.speed * dt;
-    while (this.distanceAlong >= Math.hypot(
-      segments[this.segmentIndex][2] - segments[this.segmentIndex][0],
-      segments[this.segmentIndex][3] - segments[this.segmentIndex][1]
-    ) && this.segmentIndex < segments.length - 1) {
-      const current = segments[this.segmentIndex];
-      this.distanceAlong -= Math.hypot(current[2] - current[0], current[3] - current[1]);
-      this.segmentIndex += 1;
+    for (let step = 0; step < substepCount; step += 1) {
+      this.velocityY += this.gravity * substep;
+      const airDamping = Math.exp(-this.airFriction * substep);
+      this.velocityX *= airDamping;
+      this.velocityY *= airDamping;
+      this.x += this.velocityX * substep;
+      this.y += this.velocityY * substep;
+
+      const contact = this.resolveCollisions(segments);
+      if (contact) {
+        const normalVelocity = this.velocityX * contact.normalX + this.velocityY * contact.normalY;
+        if (normalVelocity < 0) {
+          this.velocityX -= contact.normalX * normalVelocity;
+          this.velocityY -= contact.normalY * normalVelocity;
+        }
+
+        const tangentX = -contact.normalY;
+        const tangentY = contact.normalX;
+        const tangentVelocity = this.velocityX * tangentX + this.velocityY * tangentY;
+        const friction = Math.min(Math.abs(tangentVelocity), this.rollingFriction * substep);
+        const frictionDirection = Math.sign(tangentVelocity);
+        this.velocityX -= tangentX * friction * frictionDirection;
+        this.velocityY -= tangentY * friction * frictionDirection;
+        this.angularVelocity =
+          (this.velocityX * tangentX + this.velocityY * tangentY) / this.radius;
+      }
+
+      this.rotation += this.angularVelocity * substep;
     }
+  }
 
-    const segment = segments[this.segmentIndex];
-    const segmentX = segment[2] - segment[0];
-    const segmentY = segment[3] - segment[1];
-    const segmentLength = Math.hypot(segmentX, segmentY);
-    const tangentX = segmentX / segmentLength;
-    const tangentY = segmentY / segmentLength;
-    const normalX = tangentY;
-    const normalY = -tangentX;
-    this.x = segment[0] + tangentX * this.distanceAlong + normalX * this.radius;
-    this.y = segment[1] + tangentY * this.distanceAlong + normalY * this.radius;
-    this.rotation += this.speed * dt / this.radius;
+  resolveCollisions(segments) {
+    let contact = null;
+    for (let pass = 0; pass < 3; pass += 1) {
+      let deepest = null;
+      for (const segment of segments) {
+        const dx = segment[2] - segment[0];
+        const dy = segment[3] - segment[1];
+        const lengthSquared = dx * dx + dy * dy;
+        if (!lengthSquared) continue;
 
-    const projection = Math.max(0, Math.min(segmentLength,
-      (this.x - segment[0]) * tangentX + (this.y - segment[1]) * tangentY
-    ));
-    const closestX = segment[0] + tangentX * projection;
-    const closestY = segment[1] + tangentY * projection;
-    const signedDistance = (this.x - closestX) * normalX + (this.y - closestY) * normalY;
-    if (signedDistance < this.radius) {
-      const correction = this.radius - signedDistance;
-      this.x += normalX * correction;
-      this.y += normalY * correction;
+        const ratio = Math.max(0, Math.min(1,
+          ((this.x - segment[0]) * dx + (this.y - segment[1]) * dy) / lengthSquared
+        ));
+        const closestX = segment[0] + dx * ratio;
+        const closestY = segment[1] + dy * ratio;
+        const offsetX = this.x - closestX;
+        const offsetY = this.y - closestY;
+        const distance = Math.hypot(offsetX, offsetY);
+        if (distance >= this.radius || !distance) continue;
+
+        let normalX;
+        let normalY;
+        let penetration;
+        if (ratio > 0 && ratio < 1) {
+          normalX = dy / Math.sqrt(lengthSquared);
+          normalY = -dx / Math.sqrt(lengthSquared);
+          const signedDistance = offsetX * normalX + offsetY * normalY;
+          if (signedDistance <= -this.radius || signedDistance >= this.radius) continue;
+          penetration = this.radius - signedDistance;
+        } else {
+          normalX = offsetX / distance;
+          normalY = offsetY / distance;
+          const surfaceNormalX = dy / Math.sqrt(lengthSquared);
+          const surfaceNormalY = -dx / Math.sqrt(lengthSquared);
+          if (normalX * surfaceNormalX + normalY * surfaceNormalY <= 0) continue;
+          penetration = this.radius - distance;
+        }
+
+        if (!deepest || penetration > deepest.penetration) {
+          deepest = { normalX, normalY, penetration };
+        }
+      }
+
+      if (!deepest) break;
+      this.x += deepest.normalX * deepest.penetration;
+      this.y += deepest.normalY * deepest.penetration;
+      contact = deepest;
     }
+    return contact;
   }
 
   draw(ctx) {
