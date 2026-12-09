@@ -12,6 +12,10 @@ Open `index.html` in a modern browser. You can also serve the folder with any
 static file server. Progress and best scores are saved in the browser's
 `localStorage`.
 
+The title screen provides **Start game**, **Level selection**,
+**Instructions**, and **Exit**. The Exit screen explains how to close the tab;
+browsers do not allow a page to close a tab it did not open.
+
 ## How to play
 
 1. Select an open chamber and choose a bridge or gear pair.

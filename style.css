@@ -143,7 +143,8 @@ h1 span {
 
 .menu-actions {
   display: grid;
-  width: min(100%, 280px);
+  width: min(100%, 420px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.7rem;
 }
 
@@ -235,6 +236,99 @@ h1 span {
   border: 1px solid var(--line);
   background: linear-gradient(145deg, rgba(43, 35, 30, 0.9), rgba(29, 24, 21, 0.95));
   box-shadow: 0 20px 70px rgba(0, 0, 0, 0.25);
+}
+
+.instructions-screen {
+  width: min(100%, 700px);
+}
+
+.instruction-list {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0 0 1.4rem;
+  padding: 0;
+  list-style: none;
+}
+
+.instruction-list li {
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  gap: 0.7rem;
+  padding: 0.8rem;
+  border: 1px solid rgba(215, 173, 104, 0.12);
+  background: rgba(0, 0, 0, 0.13);
+}
+
+.instruction-number {
+  color: var(--brass);
+  font-family: var(--serif);
+  font-size: 0.9rem;
+}
+
+.instruction-list h3 {
+  margin: 0;
+  color: var(--paper);
+  font-family: var(--serif);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.instruction-list p,
+.exit-screen > p:not(.eyebrow) {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.instruction-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem 1rem;
+  margin-bottom: 1.4rem;
+  padding: 0.9rem;
+  border: 1px solid rgba(215, 173, 104, 0.12);
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.instruction-controls p {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.instruction-controls p > span:last-child {
+  margin-left: 0.25rem;
+}
+
+.control-key {
+  padding: 0.1rem 0.3rem;
+  border: 1px solid rgba(215, 173, 104, 0.2);
+  border-radius: 2px;
+  color: #d0b38b;
+}
+
+.exit-screen {
+  text-align: center;
+}
+
+.exit-screen .eyebrow {
+  margin-bottom: 0.6rem;
+}
+
+.exit-screen h2 {
+  margin: 0;
+  font-size: clamp(1.8rem, 5vw, 2.5rem);
+}
+
+.exit-screen > p:not(.eyebrow) {
+  margin: 0.8rem 0 1.4rem;
+  font-family: var(--serif);
+  font-size: 0.95rem;
 }
 
 .screen-heading {
@@ -575,6 +669,10 @@ dialog > p:not(.eyebrow) {
     padding: 1.25rem 0.8rem;
   }
 
+  .instruction-controls {
+    grid-template-columns: 1fr;
+  }
+
   .game-hud {
     grid-template-columns: repeat(3, 1fr);
     row-gap: 0.65rem;
@@ -633,6 +731,11 @@ dialog > p:not(.eyebrow) {
 
   .mechanism-controls button:not(.button) {
     flex: 1;
+  }
+
+  .menu-actions {
+    grid-template-columns: 1fr;
+    width: min(100%, 300px);
   }
 }
 

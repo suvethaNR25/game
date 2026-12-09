@@ -270,11 +270,20 @@ class Game {
 
   bindEvents() {
     window.addEventListener("resize", () => this.resizeCanvas());
+    document.querySelector(".brand").addEventListener("click", (event) => {
+      event.preventDefault();
+      this.closeAllDialogs();
+      this.showScreen("main-menu");
+    });
     document.querySelector("#play-button").addEventListener("click", () => {
       this.startLevel(Math.min(this.progress.unlocked, LEVELS.length) - 1);
     });
     document.querySelector("#level-select-button").addEventListener("click", () => this.showScreen("level-select"));
+    document.querySelector("#instructions-button").addEventListener("click", () => this.showScreen("instructions-screen"));
+    document.querySelector("#exit-button").addEventListener("click", () => this.showScreen("exit-screen"));
     document.querySelector("#back-to-menu").addEventListener("click", () => this.showScreen("main-menu"));
+    document.querySelector("#back-from-instructions").addEventListener("click", () => this.showScreen("main-menu"));
+    document.querySelector("#back-from-exit").addEventListener("click", () => this.showScreen("main-menu"));
     document.querySelectorAll(".level-list [data-level]").forEach((button) => {
       button.addEventListener("click", () => this.startLevel(Number(button.dataset.level) - 1));
     });
@@ -354,7 +363,7 @@ class Game {
   }
 
   showScreen(id) {
-    ["main-menu", "level-select", "game-screen"].forEach((screenId) => {
+    ["main-menu", "instructions-screen", "level-select", "exit-screen", "game-screen"].forEach((screenId) => {
       document.getElementById(screenId).hidden = screenId !== id;
     });
     if (id === "main-menu") {
@@ -363,6 +372,8 @@ class Game {
     } else if (id === "level-select") {
       this.state = "menu";
       this.renderLevelList();
+    } else if (id === "instructions-screen" || id === "exit-screen") {
+      this.state = "menu";
     }
   }
 
