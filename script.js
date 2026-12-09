@@ -377,10 +377,10 @@ class Mechanism {
 class Marble {
   constructor(x, y) {
     this.radius = 11;
-    this.gravity = 980;
+    this.gravity = 600;
     this.rollingFriction = 18;
     this.airFriction = 0.025;
-    this.launchSpeed = 360;
+    this.launchSpeed = 450;
     this.reset(x, y);
   }
 
@@ -393,13 +393,14 @@ class Marble {
     this.angularVelocity = 0;
   }
 
-  update(dt, segments) {
+  update(dt, segments, draftAcceleration = { x: 0, y: 0 }) {
     if (!segments.length) return;
     const substepCount = Math.max(1, Math.ceil(dt / (1 / 120)));
     const substep = dt / substepCount;
 
     for (let step = 0; step < substepCount; step += 1) {
-      this.velocityY += this.gravity * substep;
+      this.velocityX += draftAcceleration.x * substep;
+      this.velocityY += (this.gravity + draftAcceleration.y) * substep;
       const airDamping = Math.exp(-this.airFriction * substep);
       this.velocityX *= airDamping;
       this.velocityY *= airDamping;
@@ -505,6 +506,199 @@ class Marble {
   }
 }
 
+class CharcoalDraftSystem {
+  constructor() {
+    this.period = 7.5;
+    this.warningDuration = 1.7;
+    this.activeDuration = 2.2;
+    this.safeZoneFractions = [0.4, 0.7];
+    this.zones = [
+      { x: 218, y: 460, radius: 250, direction: 1, phaseOffset: 0 },
+      { x: 739, y: 460, radius: 250, direction: -1, phaseOffset: 0.8 }
+    ];
+  }
+
+  cycleAt(zone, elapsed) {
+    const cycleTime = ((elapsed + zone.phaseOffset) % this.period + this.period) % this.period;
+    if (cycleTime < this.warningDuration) {
+      return { state: "warning", remaining: this.warningDuration - cycleTime };
+    }
+    if (cycleTime < this.warningDuration + this.activeDuration) {
+      return {
+        state: "active",
+        remaining: this.warningDuration + this.activeDuration - cycleTime
+      };
+    }
+    return { state: "calm", remaining: this.period - cycleTime };
+  }
+
+  getSafeZones(segments, marbleRadius) {
+    const lengths = segments.map((segment) => Math.hypot(
+      segment[2] - segment[0],
+      segment[3] - segment[1]
+    ));
+    const routeLength = lengths.reduce((total, length) => total + length, 0);
+    if (!routeLength) return [];
+
+    return this.safeZoneFractions.map((fraction) => {
+      let distance = routeLength * fraction;
+      let segmentIndex = lengths.length - 1;
+      for (let index = 0; index < lengths.length; index += 1) {
+        if (distance <= lengths[index]) {
+          segmentIndex = index;
+          break;
+        }
+        distance -= lengths[index];
+      }
+
+      const segment = segments[segmentIndex];
+      const length = lengths[segmentIndex];
+      const dx = segment[2] - segment[0];
+      const dy = segment[3] - segment[1];
+      const tangentX = dx / length;
+      const tangentY = dy / length;
+      const normalX = tangentY;
+      const normalY = -tangentX;
+      const ratio = Math.min(1, distance / length);
+      return {
+        x: segment[0] + dx * ratio + normalX * (marbleRadius + 2),
+        y: segment[1] + dy * ratio + normalY * (marbleRadius + 2),
+        angle: Math.atan2(dy, dx),
+        radius: 55
+      };
+    });
+  }
+
+  getEffect(marble, elapsed, segments) {
+    const safeZones = this.getSafeZones(segments, marble.radius);
+    const sheltered = safeZones.some((safeZone) =>
+      Math.hypot(marble.x - safeZone.x, marble.y - safeZone.y) <= safeZone.radius
+    );
+    const cycles = this.zones.map((zone) => this.cycleAt(zone, elapsed));
+    const active = cycles.some((cycle) => cycle.state === "active");
+    const warning = cycles.some((cycle) => cycle.state === "warning");
+    let accelerationX = 0;
+    let accelerationY = 0;
+
+    if (!sheltered) {
+      this.zones.forEach((zone, index) => {
+        if (cycles[index].state !== "active") return;
+        const distance = Math.hypot(marble.x - zone.x, marble.y - zone.y);
+        if (distance >= zone.radius) return;
+        const strength = 1 - distance / zone.radius;
+        accelerationX += zone.direction * 100 * strength;
+        accelerationY -= 45 * strength;
+      });
+    }
+
+    let statusKey = "calm";
+    let statusText = "Drafts calm · keep an eye on the charcoal";
+    if (active && sheltered) {
+      statusKey = "safe";
+      statusText = "Safe zone · sheltered from active drafts";
+    } else if (active) {
+      statusKey = "active";
+      statusText = "Draft active · move through a marked safe zone";
+    } else if (warning) {
+      statusKey = "warning";
+      const nextDraft = Math.min(...cycles
+        .filter((cycle) => cycle.state === "warning")
+        .map((cycle) => cycle.remaining));
+      statusText = nextDraft <= 1
+        ? "Draft warning · gusts imminent"
+        : `Draft warning · gusts in ${Math.ceil(nextDraft)}s`;
+    }
+
+    return {
+      acceleration: { x: accelerationX, y: accelerationY },
+      safeZones,
+      sheltered,
+      statusKey,
+      statusText
+    };
+  }
+
+  draw(ctx, animationTime, elapsed, segments, marbleRadius) {
+    const safeZones = this.getSafeZones(segments, marbleRadius);
+    for (const zone of this.zones) {
+      this.drawPlume(ctx, zone, animationTime, this.cycleAt(zone, elapsed).state);
+    }
+    this.drawSafeZones(ctx, safeZones);
+  }
+
+  drawPlume(ctx, zone, animationTime, state) {
+    const color = state === "active" ? "#f17e43" : state === "warning" ? "#e4b46e" : "#8e7965";
+    const strength = state === "active" ? 0.75 : state === "warning" ? 0.52 : 0.24;
+    ctx.save();
+    ctx.lineWidth = state === "active" ? 2.4 : 1.5;
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = strength;
+    for (let stream = 0; stream < 3; stream += 1) {
+      const offset = (stream - 1) * 11;
+      const sway = Math.sin(animationTime * (state === "active" ? 4 : 1.8) + stream) * 8;
+      ctx.beginPath();
+      ctx.moveTo(zone.x + offset, 505);
+      ctx.bezierCurveTo(
+        zone.x + offset + sway, 480,
+        zone.x + offset - sway, 445,
+        zone.x + offset + sway * 0.45, 416
+      );
+      ctx.stroke();
+    }
+
+    for (let ember = 0; ember < 4; ember += 1) {
+      const rise = (animationTime * (state === "active" ? 0.72 : 0.34) + ember * 0.25) % 1;
+      const x = zone.x + Math.sin(animationTime * 2 + ember * 1.7) * (8 + ember * 2);
+      const y = 505 - rise * 92;
+      ctx.globalAlpha = strength * (1 - rise * 0.55);
+      ctx.fillStyle = state === "active" ? "#ffb25f" : color;
+      ctx.beginPath();
+      ctx.arc(x, y, state === "active" ? 2.4 : 1.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    if (state === "calm") return;
+    ctx.save();
+    const indicatorY = 405;
+    ctx.fillStyle = state === "active" ? "rgba(102, 39, 22, 0.9)" : "rgba(66, 48, 30, 0.9)";
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(zone.x, indicatorY, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#fff0ce";
+    ctx.font = "bold 12px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(state === "active" ? "↑" : "!", zone.x, indicatorY);
+    ctx.restore();
+  }
+
+  drawSafeZones(ctx, safeZones) {
+    for (const zone of safeZones) {
+      ctx.save();
+      ctx.translate(zone.x, zone.y);
+      ctx.rotate(zone.angle);
+      ctx.fillStyle = "rgba(142, 164, 120, 0.2)";
+      ctx.strokeStyle = "rgba(169, 192, 146, 0.88)";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, zone.radius - 6, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#c5d5ad";
+      ctx.font = "bold 8px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("SAFE", 0, -18);
+      ctx.restore();
+    }
+  }
+}
+
 class Game {
   constructor() {
     this.canvas = document.querySelector("#game-canvas");
@@ -515,6 +709,8 @@ class Game {
     this.selectedId = null;
     this.mechanisms = [];
     this.marble = null;
+    this.draftSystem = new CharcoalDraftSystem();
+    this.draftStatusKey = null;
     this.state = "menu";
     this.elapsed = 0;
     this.moves = 0;
@@ -697,6 +893,8 @@ class Game {
     ];
     this.selectedId = this.mechanisms[0].id;
     this.marble = null;
+    this.draftStatusKey = null;
+    document.querySelector("#draft-status").hidden = true;
     this.elapsed = 0;
     this.moves = 0;
     this.state = "calibrating";
@@ -773,6 +971,7 @@ class Game {
     this.state = "playing";
     this.status.textContent = "Marble released. Watch it roll through the chamber.";
     document.querySelector("#stage-caption").textContent = "Marble in motion — the route is holding.";
+    this.updateDraftStatus(this.draftSystem.getEffect(this.marble, this.elapsed, this.getSegments()));
     this.updateHud();
   }
 
@@ -788,6 +987,15 @@ class Game {
       }
     }
     return segments;
+  }
+
+  updateDraftStatus(effect) {
+    const indicator = document.querySelector("#draft-status");
+    if (effect.statusKey === this.draftStatusKey && !indicator.hidden) return;
+    this.draftStatusKey = effect.statusKey;
+    indicator.hidden = false;
+    indicator.className = `draft-status is-${effect.statusKey}`;
+    indicator.textContent = effect.statusText;
   }
 
   beginCanvasDrag(event) {
@@ -872,7 +1080,10 @@ class Game {
     }
     if (this.state !== "playing" || !this.marble) return;
     this.elapsed += dt;
-    this.marble.update(dt, this.getSegments());
+    const segments = this.getSegments();
+    const draftEffect = this.draftSystem.getEffect(this.marble, this.elapsed, segments);
+    this.updateDraftStatus(draftEffect);
+    this.marble.update(dt, segments, draftEffect.acceleration);
     const last = LEVELS[this.levelIndex].route[LEVELS[this.levelIndex].route.length - 1].to;
     if (this.marble.x >= last[0] - 4 && Math.abs(this.marble.y - last[1] + this.marble.radius) < 70) {
       this.completeLevel();
@@ -884,6 +1095,7 @@ class Game {
 
   completeLevel() {
     this.state = "complete";
+    document.querySelector("#draft-status").hidden = true;
     const score = Math.max(100, 1000 - Math.floor(this.elapsed * 5) - this.moves * 8);
     const key = String(this.levelIndex + 1);
     this.progress.bestScores[key] = Math.max(this.progress.bestScores[key] || 0, score);
@@ -903,6 +1115,7 @@ class Game {
 
   failLevel() {
     this.state = "failed";
+    document.querySelector("#draft-status").hidden = true;
     document.querySelector("#stage-caption").textContent = "The marble left the safe route.";
     document.querySelector("#game-over-summary").textContent =
       "The marble left the safe route. Realign the mechanisms and try again.";
@@ -1065,6 +1278,13 @@ class Game {
         this.drawRail(ctx, segment.from[0], segment.from[1], segment.to[0], segment.to[1], false);
       }
     }
+    this.draftSystem.draw(
+      ctx,
+      this.animationTime,
+      this.elapsed,
+      this.getSegments(),
+      this.marble ? this.marble.radius : 11
+    );
     this.drawMechanisms(ctx);
     if (this.marble) this.marble.draw(ctx);
   }

@@ -41,6 +41,12 @@ The marble moves with gravity-driven velocity, rolling and air friction, and
 substepped collision resolution against the route segments. Restarting a
 chamber resets the marble's position, velocity, and rotation.
 
+Charcoal drafts warn before each timed gust, then push the marble while it is
+within range. Follow the animated warning and updraft markers, and use the
+green safe zones along the route for shelter. Each 7.5-second cycle gives a
+1.7-second warning before a 2.2-second gust. Draft timing pauses with the game
+and restarts with each chamber.
+
 ## Project structure
 
 ```text

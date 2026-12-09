@@ -492,6 +492,7 @@ canvas {
 
 .stage-caption {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.55rem;
   min-height: 30px;
@@ -500,6 +501,27 @@ canvas {
   background: rgba(0, 0, 0, 0.15);
   color: var(--muted);
   font-size: 0.68rem;
+}
+
+.draft-status {
+  margin-left: auto;
+  color: #b6c39f;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.draft-status.is-warning {
+  color: #e4b46e;
+}
+
+.draft-status.is-active {
+  color: #f08a4b;
+}
+
+.draft-status.is-safe {
+  color: #a9c092;
 }
 
 .live-dot {
