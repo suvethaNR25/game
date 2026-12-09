@@ -49,6 +49,7 @@
           <p><kbd>R</kbd><span>Restart chamber</span></p>
           <p><kbd>Esc</kbd><span>Pause</span></p>
           <p><span class="control-key">Pointer</span><span>Select or drag mechanisms</span></p>
+          <p><span class="control-key">Screw</span><span>Rotate selected mechanism 5°</span></p>
         </div>
         <button id="back-from-instructions" class="text-button" type="button">← Back to the forge</button>
       </section>
@@ -111,13 +112,17 @@
           <div class="adjustment-controls">
             <p class="deck-label">Fine adjustment <span id="selected-mechanism-name">Bridge 1</span></p>
             <div class="mechanism-controls">
-              <button type="button" data-action="rotate-counterclockwise" aria-label="Rotate selected mechanism counterclockwise">↶ <span>Rotate left</span></button>
-              <button type="button" data-action="rotate-clockwise" aria-label="Rotate selected mechanism clockwise"><span>Rotate right</span> ↷</button>
+              <button class="screw-control" type="button" data-action="rotate-counterclockwise" aria-label="Rotate selected mechanism counterclockwise">
+                <span class="screw-thimble" data-direction="-1" aria-hidden="true"></span><span>Rotate left</span>
+              </button>
+              <button class="screw-control" type="button" data-action="rotate-clockwise" aria-label="Rotate selected mechanism clockwise">
+                <span>Rotate right</span><span class="screw-thimble" data-direction="1" aria-hidden="true"></span>
+              </button>
               <button id="release-button" class="button button-primary release-button" type="button" data-action="release-marble">Release marble <span aria-hidden="true">→</span></button>
             </div>
           </div>
         </div>
-        <p class="control-hint">Drag the brass adjusters, or select a mechanism and use <kbd>A</kbd>/<kbd>D</kbd>. Press <kbd>Space</kbd> to release, <kbd>R</kbd> to restart, <kbd>Esc</kbd> to pause.</p>
+        <p class="control-hint">Select or drag a component, then turn the screw-thimbles or use <kbd>A</kbd>/<kbd>D</kbd>. Press <kbd>Space</kbd> to release, <kbd>R</kbd> to restart, <kbd>Esc</kbd> to pause.</p>
       </section>
 
       <p id="game-status" role="status" aria-live="polite">Forge chamber ready.</p>

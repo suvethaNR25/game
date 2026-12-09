@@ -581,6 +581,46 @@ canvas {
   background: rgba(215, 173, 104, 0.08);
 }
 
+.screw-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+}
+
+.screw-thimble {
+  position: relative;
+  display: inline-grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  place-items: center;
+  border: 2px solid #bd8956;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #76634d 0, #3c332a 48%, #211b17 78%);
+  box-shadow: inset 0 0 0 2px rgba(13, 12, 11, 0.7), 0 1px 5px rgba(0, 0, 0, 0.45);
+  transition: transform 140ms ease;
+}
+
+.screw-thimble::before {
+  width: 13px;
+  height: 2px;
+  border-radius: 2px;
+  background: #e2bd82;
+  box-shadow: 0 0 3px rgba(226, 189, 130, 0.55);
+  content: "";
+}
+
+.screw-thimble::after {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border: 1px solid #e0b56d;
+  border-radius: 50%;
+  content: "";
+}
+
 .mechanism-controls button:disabled {
   cursor: not-allowed;
   opacity: 0.4;

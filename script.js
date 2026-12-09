@@ -524,6 +524,8 @@ class Game {
     if (!mechanism) return;
     this.selectMechanism(mechanism.id);
     this.dragMechanism = mechanism;
+    this.dragStartAngle = Math.atan2(point.y - mechanism.y, point.x - mechanism.x);
+    this.dragStartMechanismAngle = mechanism.angle;
     this.canvas.setPointerCapture(event.pointerId);
   }
 
@@ -531,36 +533,26 @@ class Game {
     if (!this.dragMechanism || this.state === "playing") return;
     const point = this.canvasPoint(event);
     const mechanism = this.dragMechanism;
-    if (mechanism.type === "bridge") {
-      const angle = Math.atan2(point.y - mechanism.y, point.x - mechanism.x);
-      let difference = angle - mechanism.angle;
-      while (difference > Math.PI) difference -= Math.PI * 2;
-      while (difference < -Math.PI) difference += Math.PI * 2;
-      const snapped = Math.round(difference / STEP);
-      if (snapped) {
-        mechanism.rotate(snapped);
-        this.moves += Math.abs(snapped);
-      }
-    } else {
-      const initialAngle = Math.atan2(point.y - mechanism.y, point.x - mechanism.x);
-      if (!Number.isFinite(this.dragStartAngle)) this.dragStartAngle = initialAngle;
-      let difference = initialAngle - this.dragStartAngle;
-      while (difference > Math.PI) difference -= Math.PI * 2;
-      while (difference < -Math.PI) difference += Math.PI * 2;
-      const snapped = Math.round(difference / STEP);
-      if (snapped) {
-        mechanism.rotate(snapped);
-        this.moves += Math.abs(snapped);
-        this.dragStartAngle = initialAngle;
-      }
+    const pointerAngle = Math.atan2(point.y - mechanism.y, point.x - mechanism.x);
+    let pointerDelta = pointerAngle - this.dragStartAngle;
+    while (pointerDelta > Math.PI) pointerDelta -= Math.PI * 2;
+    while (pointerDelta < -Math.PI) pointerDelta += Math.PI * 2;
+    let adjustment = this.dragStartMechanismAngle + pointerDelta - mechanism.angle;
+    while (adjustment > Math.PI) adjustment -= Math.PI * 2;
+    while (adjustment < -Math.PI) adjustment += Math.PI * 2;
+    const snapped = Math.round(adjustment / STEP);
+    if (snapped) {
+      mechanism.rotate(snapped);
+      this.moves += Math.abs(snapped);
+      this.renderMechanismList();
+      this.updateHud();
     }
-    this.renderMechanismList();
-    this.updateHud();
   }
 
   endCanvasDrag() {
     this.dragMechanism = null;
     this.dragStartAngle = NaN;
+    this.dragStartMechanismAngle = NaN;
   }
 
   canvasPoint(event) {
@@ -682,6 +674,11 @@ class Game {
     });
     document.querySelectorAll(".mechanism-chip").forEach((button) => {
       button.disabled = !canAdjust;
+    });
+    document.querySelectorAll(".screw-thimble").forEach((thimble) => {
+      const direction = Number(thimble.dataset.direction);
+      const angle = selected ? selected.angle * 180 / Math.PI * direction : 0;
+      thimble.style.transform = `rotate(${angle.toFixed(1)}deg)`;
     });
     document.querySelector("#release-button").disabled = !this.allCalibrated() || !canAdjust;
   }

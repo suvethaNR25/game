@@ -19,9 +19,9 @@ browsers do not allow a page to close a tab it did not open.
 ## How to play
 
 1. Select an open chamber and choose a bridge or gear pair.
-2. Use **Rotate left / Rotate right** or **A / D** to adjust the selected
-   mechanism in five-degree steps. You can also drag a bridge or gear pair on
-   the canvas.
+2. Use the screw-thimble controls or **A / D** (or the arrow keys) to adjust
+   the selected mechanism in five-degree steps. You can also select and drag a
+   bridge or gear pair on the canvas.
 3. Align every bridge and gear pair. The release control unlocks when the full
    route is calibrated.
 4. Release the marble with the button or **Space**. Use **R** to restart and
