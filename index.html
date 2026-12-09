@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#171311">
+    <meta name="description" content="Calibrate bridges and synchronize coupled gears in a handcrafted mechanical marble puzzle.">
+    <title>Blacksmith Bellows: The Gearbound Bridges</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="#main-menu" aria-label="Blacksmith Bellows home">
+        <span class="brand-mark" aria-hidden="true">BB</span>
+        <span>Blacksmith Bellows</span>
+      </a>
+      <p class="subtitle">The Gearbound Bridges</p>
+    </header>
+
+    <main id="game">
+      <section id="main-menu" class="screen menu-screen" aria-labelledby="game-title">
+        <p class="eyebrow">A mechanical puzzle adventure</p>
+        <h1 id="game-title">The Gearbound<br><span>Bridges</span></h1>
+        <p class="intro">Set the forge in motion. Find the alignment.<br>Guide every marble home.</p>
+        <nav class="menu-actions" aria-label="Main menu">
+          <button id="play-button" class="button button-primary" type="button">Enter the forge <span aria-hidden="true">→</span></button>
+          <button id="level-select-button" class="button button-secondary" type="button">Choose a chamber</button>
+        </nav>
+        <p id="menu-progress" class="menu-progress">Your forge is waiting.</p>
+        <div class="menu-ornament" aria-hidden="true"><span>✦</span></div>
+      </section>
+
+      <section id="level-select" class="screen panel-screen" aria-labelledby="level-select-title" hidden>
+        <div class="screen-heading">
+          <p class="eyebrow">The work lies ahead</p>
+          <h2 id="level-select-title">Choose a chamber</h2>
+        </div>
+        <ol class="level-list">
+          <li><button type="button" data-level="1"><span class="level-number">01</span><span class="level-name">The First Forge</span><span class="level-lock" aria-hidden="true"></span></button></li>
+          <li><button type="button" data-level="2"><span class="level-number">02</span><span class="level-name">Coupled Gear Chamber</span><span class="level-lock" aria-hidden="true"></span></button></li>
+          <li><button type="button" data-level="3"><span class="level-number">03</span><span class="level-name">The Cinder Maze</span><span class="level-lock" aria-hidden="true"></span></button></li>
+          <li><button type="button" data-level="4"><span class="level-number">04</span><span class="level-name">The Ironworks Challenge</span><span class="level-lock" aria-hidden="true"></span></button></li>
+          <li><button type="button" data-level="5"><span class="level-number">05</span><span class="level-name">The Master Blacksmith</span><span class="level-lock" aria-hidden="true"></span></button></li>
+        </ol>
+        <button id="back-to-menu" class="text-button" type="button">← Back to the forge</button>
+      </section>
+
+      <section id="game-screen" class="screen game-screen" aria-labelledby="level-title" hidden>
+        <header class="game-header">
+          <div>
+            <p class="eyebrow">Current chamber</p>
+            <h2 id="level-title">The First Forge</h2>
+          </div>
+          <div class="game-actions" aria-label="Game controls">
+            <button id="pause-button" class="button button-secondary button-small" type="button" aria-label="Pause game">Pause</button>
+            <button id="restart-button" class="button button-secondary button-small" type="button" aria-label="Restart level">Restart</button>
+          </div>
+        </header>
+
+        <dl class="game-hud" aria-label="Game status">
+          <div><dt>Phase</dt><dd id="phase-value">Calibration</dd></div>
+          <div><dt>Score</dt><dd id="score-value">—</dd></div>
+          <div><dt>Time</dt><dd id="timer-value">00:00</dd></div>
+          <div><dt>Marble</dt><dd id="marble-status">Waiting</dd></div>
+          <div><dt>Calibration</dt><dd id="calibration-progress">0%</dd></div>
+          <div><dt>Gears</dt><dd id="gear-status">Uncoupled</dd></div>
+        </dl>
+
+        <div class="game-stage">
+          <canvas id="game-canvas" aria-label="Mechanical puzzle chamber. Click a bridge or gear pair to select it.">
+            Your browser does not support HTML canvas.
+          </canvas>
+          <div class="stage-caption"><span class="live-dot" aria-hidden="true"></span><span id="stage-caption">Adjust the mechanisms to make a safe route.</span></div>
+        </div>
+
+        <div class="control-deck">
+          <div class="mechanism-picker">
+            <p class="deck-label">Select mechanism</p>
+            <div id="mechanism-list" class="mechanism-list" aria-label="Puzzle mechanisms"></div>
+          </div>
+          <div class="adjustment-controls">
+            <p class="deck-label">Fine adjustment <span id="selected-mechanism-name">Bridge 1</span></p>
+            <div class="mechanism-controls">
+              <button type="button" data-action="rotate-counterclockwise" aria-label="Rotate selected mechanism counterclockwise">↶ <span>Rotate left</span></button>
+              <button type="button" data-action="rotate-clockwise" aria-label="Rotate selected mechanism clockwise"><span>Rotate right</span> ↷</button>
+              <button id="release-button" class="button button-primary release-button" type="button" data-action="release-marble">Release marble <span aria-hidden="true">→</span></button>
+            </div>
+          </div>
+        </div>
+        <p class="control-hint">Drag the brass adjusters, or select a mechanism and use <kbd>A</kbd>/<kbd>D</kbd>. Press <kbd>Space</kbd> to release, <kbd>R</kbd> to restart, <kbd>Esc</kbd> to pause.</p>
+      </section>
+
+      <p id="game-status" role="status" aria-live="polite">Forge chamber ready.</p>
+    </main>
+
+    <dialog id="pause-dialog" aria-labelledby="pause-title">
+      <p class="eyebrow">The work can wait</p>
+      <h2 id="pause-title">Forge paused</h2>
+      <p>The chamber is still. Take a moment, then return to the work.</p>
+      <div class="dialog-actions">
+        <button id="resume-button" class="button button-primary" type="button">Resume</button>
+        <button id="pause-restart-button" class="button button-secondary" type="button">Restart level</button>
+      </div>
+    </dialog>
+
+    <dialog id="completion-dialog" aria-labelledby="completion-title">
+      <p class="eyebrow">Chamber calibrated</p>
+      <h2 id="completion-title">A safe passage forged</h2>
+      <p id="completion-summary">The marble reached its destination.</p>
+      <div class="dialog-actions">
+        <button id="next-level-button" class="button button-primary" type="button">Next chamber <span aria-hidden="true">→</span></button>
+        <button id="completion-menu-button" class="button button-secondary" type="button">Return to menu</button>
+      </div>
+    </dialog>
+
+    <dialog id="game-over-dialog" aria-labelledby="game-over-title">
+      <p class="eyebrow">Try another approach</p>
+      <h2 id="game-over-title">The forge faltered</h2>
+      <p id="game-over-summary">The marble needs another attempt.</p>
+      <div class="dialog-actions">
+        <button id="retry-button" class="button button-primary" type="button">Try again</button>
+        <button id="game-over-menu-button" class="button button-secondary" type="button">Return to menu</button>
+      </div>
+    </dialog>
+
+    <dialog id="victory-dialog" aria-labelledby="victory-title">
+      <p class="eyebrow">Masterwork complete</p>
+      <h2 id="victory-title">The bridges are gearbound</h2>
+      <p>Every route is safe. The forge is yours.</p>
+      <div class="dialog-actions">
+        <button id="victory-menu-button" class="button button-primary" type="button">Return to menu</button>
+      </div>
+    </dialog>
+  </body>
+</html>

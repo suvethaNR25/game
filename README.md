@@ -1,0 +1,48 @@
+# Blacksmith Bellows: The Gearbound Bridges
+
+A blacksmith-themed mechanical puzzle game built with HTML5, CSS3, modern
+JavaScript, and the HTML5 Canvas API. Calibrate narrow bridges, synchronize
+coupled gears, and guide a rolling marble to the end of each interconnected
+route. The game runs entirely in the browser and needs no backend or runtime
+dependencies.
+
+## Run locally
+
+Open `index.html` in a modern browser. You can also serve the folder with any
+static file server. Progress and best scores are saved in the browser's
+`localStorage`.
+
+## How to play
+
+1. Select an open chamber and choose a bridge or gear pair.
+2. Use **Rotate left / Rotate right** or **A / D** to adjust the selected
+   mechanism in five-degree steps. You can also drag a bridge or gear pair on
+   the canvas.
+3. Align every bridge and gear pair. The release control unlocks when the full
+   route is calibrated.
+4. Release the marble with the button or **Space**. Use **R** to restart and
+   **Esc** to pause.
+
+Complete a chamber to unlock the next one. Your best score for each chamber is
+kept locally.
+
+## Project structure
+
+```text
+blacksmith-bellows/
+├── index.html
+├── style.css
+├── script.js
+├── README.md
+└── assets/
+    ├── images/
+    └── audio/
+```
+
+The room, rails, gears, controls, and marble are drawn at runtime on Canvas, so
+no external assets or network access are required.
+
+## Browser support
+
+Use a current browser with Canvas 2D, ES6 classes, Pointer Events, and
+`localStorage` support.
