@@ -43,8 +43,10 @@ blacksmith-bellows/
     └── audio/
 ```
 
-The room, rails, gears, controls, and marble are drawn at runtime on Canvas, so
-no external assets or network access are required.
+Each chamber has its own foundry wall, furnaces, iron pipework, and decorative
+gear arrangement. Animated fire and drifting embers light the charcoal piles,
+bronze and iron gears, and riveted metal tracks. The scene is drawn at runtime
+on Canvas, so no external assets or network access are required.
 
 ## Browser support
 

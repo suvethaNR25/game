@@ -92,6 +92,49 @@ const LEVELS = [
   }
 ];
 
+const ROOM_THEMES = [
+  {
+    label: "THE FIRST FORGE",
+    wall: ["#28211d", "#211b17", "#171412"],
+    pipes: [[176, 108, 325], [594, 92, 765]],
+    gears: [[256, 150, 32, 0.12, "iron"], [704, 142, 40, -0.09, "bronze"]],
+    bellows: [[181, 250, 0.82, 0.1, 1], [709, 250, 0.74, 2, -1]],
+    furnaces: [[45, 205, 104, 120, 0.2], [422, 190, 116, 132, 1.1], [811, 207, 104, 120, 2.2]]
+  },
+  {
+    label: "COUPLED GEAR HALL",
+    wall: ["#262124", "#211b1b", "#171416"],
+    pipes: [[138, 94, 360], [550, 108, 810]],
+    gears: [[305, 149, 36, -0.1, "bronze"], [682, 148, 42, 0.08, "iron"]],
+    bellows: [[194, 248, 0.78, 0.7, 1], [711, 249, 0.76, 1.9, -1]],
+    furnaces: [[58, 194, 116, 132, 0.4], [416, 212, 110, 110, 1.4], [782, 194, 116, 132, 2.5]]
+  },
+  {
+    label: "THE CINDER MAZE",
+    wall: ["#2b211b", "#231a16", "#18120f"],
+    pipes: [[166, 94, 342], [615, 104, 805]],
+    gears: [[236, 145, 34, 0.1, "iron"], [724, 146, 44, -0.07, "bronze"]],
+    bellows: [[153, 252, 0.7, 1.4, 1], [480, 252, 0.74, 0.1, -1], [760, 252, 0.68, 2.1, 1]],
+    furnaces: [[38, 218, 98, 108, 0.7], [220, 193, 108, 124, 1.5], [636, 199, 116, 120, 2.4], [824, 221, 96, 105, 3]]
+  },
+  {
+    label: "THE IRONWORKS",
+    wall: ["#262523", "#201d1b", "#151515"],
+    pipes: [[155, 110, 355], [583, 94, 824]],
+    gears: [[274, 146, 40, -0.08, "bronze"], [697, 140, 34, 0.12, "iron"]],
+    bellows: [[201, 254, 0.72, 0.7, 1], [548, 254, 0.74, 1.8, -1]],
+    furnaces: [[48, 199, 112, 129, 0.9], [336, 205, 100, 122, 1.8], [623, 202, 112, 125, 2.5], [804, 190, 110, 134, 3.1]]
+  },
+  {
+    label: "THE MASTER FOUNDRY",
+    wall: ["#2a201c", "#211815", "#171211"],
+    pipes: [[190, 96, 376], [580, 100, 778]],
+    gears: [[260, 145, 36, 0.07, "iron"], [700, 145, 43, -0.11, "bronze"]],
+    bellows: [[200, 245, 0.8, 1.2, 1], [700, 247, 0.8, 2.2, -1]],
+    furnaces: [[45, 192, 114, 132, 0.3], [421, 181, 118, 141, 1.1], [804, 192, 114, 132, 2.1]]
+  }
+];
+
 class Mechanism {
   constructor(config, type) {
     this.id = config.id;
@@ -230,6 +273,15 @@ class Game {
     this.moves = 0;
     this.lastTime = 0;
     this.dragMechanism = null;
+    this.animationTime = 0;
+    this.embers = Array.from({ length: 28 }, (_, index) => ({
+      x: (index * 137 + 41) % WIDTH,
+      y: 205 + (index * 61) % 310,
+      speed: 12 + index % 5 * 5,
+      drift: 5 + index % 4 * 3,
+      phase: index * 1.7,
+      size: 1 + index % 3
+    }));
     this.resizeCanvas();
     this.bindEvents();
     this.renderLevelList();
@@ -680,9 +732,22 @@ class Game {
   frame(time) {
     const dt = this.lastTime ? Math.min((time - this.lastTime) / 1000, 0.032) : 0;
     this.lastTime = time;
+    this.animationTime += dt;
+    this.updateEmbers(dt);
     this.update(dt);
     this.draw();
     requestAnimationFrame((nextTime) => this.frame(nextTime));
+  }
+
+  updateEmbers(dt) {
+    for (const ember of this.embers) {
+      ember.y -= ember.speed * dt;
+      ember.x += Math.sin(this.animationTime * 1.8 + ember.phase) * ember.drift * dt;
+      if (ember.y < 172) {
+        ember.y = HEIGHT - 28;
+        ember.x = (ember.x + 113) % WIDTH;
+      }
+    }
   }
 
   draw() {
@@ -704,10 +769,11 @@ class Game {
   }
 
   drawRoom(ctx) {
+    const theme = ROOM_THEMES[this.levelIndex] || ROOM_THEMES[0];
     const gradient = ctx.createLinearGradient(0, 0, 0, HEIGHT);
-    gradient.addColorStop(0, "#28211d");
-    gradient.addColorStop(0.58, "#211b17");
-    gradient.addColorStop(1, "#171412");
+    gradient.addColorStop(0, theme.wall[0]);
+    gradient.addColorStop(0.58, theme.wall[1]);
+    gradient.addColorStop(1, theme.wall[2]);
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
@@ -728,12 +794,24 @@ class Game {
         ctx.stroke();
       }
     }
-    const glow = ctx.createRadialGradient(490, 255, 30, 490, 255, 490);
-    glow.addColorStop(0, "rgba(174, 93, 48, 0.12)");
-    glow.addColorStop(1, "rgba(174, 93, 48, 0)");
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.restore();
 
+    ctx.save();
+    ctx.globalAlpha = 0.42;
+    for (const [x1, y, x2] of theme.pipes) this.drawPipe(ctx, x1, y, x2);
+    for (const [x, y, radius, rate, material] of theme.gears) {
+      this.drawGear(ctx, x, y, radius, this.animationTime * rate, false, false, material);
+    }
+    ctx.restore();
+
+    for (const [x, y, width, height, phase] of theme.furnaces) {
+      this.drawFurnace(ctx, x, y, width, height, phase);
+    }
+    for (const [x, y, scale, phase, direction] of theme.bellows) {
+      this.drawBellows(ctx, x, y, scale, phase, direction);
+    }
+
+    ctx.save();
     ctx.fillStyle = "#342920";
     ctx.fillRect(0, 0, 16, HEIGHT);
     ctx.fillRect(WIDTH - 16, 0, 16, HEIGHT);
@@ -745,25 +823,291 @@ class Game {
     ctx.fillStyle = "rgba(215, 173, 104, 0.28)";
     ctx.fillRect(16, HEIGHT - 24, WIDTH - 32, 1);
 
-    ctx.globalAlpha = 0.65;
-    for (let i = 0; i < 22; i += 1) {
-      const x = (i * 83 + 27) % WIDTH;
-      const y = 310 + (i * 47) % 205;
-      ctx.fillStyle = i % 3 === 0 ? "#bd8053" : "#7f5a3d";
-      ctx.beginPath();
-      ctx.arc(x, y, (i % 3) + 1, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    this.drawCharcoal(ctx, 218, 519, 1);
+    this.drawCharcoal(ctx, 739, 520, 0.8);
+    this.drawEmbers(ctx);
     ctx.restore();
 
     ctx.fillStyle = "rgba(234, 217, 197, 0.35)";
     ctx.font = "11px Segoe UI, sans-serif";
     ctx.letterSpacing = "2px";
-    ctx.fillText("THE FOUNDRY", 30, 30);
+    ctx.fillText(theme.label, 30, 30);
+  }
+
+  drawPipe(ctx, x1, y, x2) {
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x1, y);
+    ctx.lineTo(x2, y);
+    ctx.strokeStyle = "#171b1c";
+    ctx.lineWidth = 13;
+    ctx.stroke();
+    ctx.strokeStyle = "#51595a";
+    ctx.lineWidth = 8;
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(203, 164, 103, 0.72)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    for (const x of [x1 + 18, x2 - 18]) {
+      ctx.fillStyle = "#b47d4e";
+      ctx.fillRect(x - 4, y - 9, 8, 18);
+      ctx.fillStyle = "#e0b56d";
+      ctx.fillRect(x - 1, y - 8, 2, 16);
+    }
+    ctx.restore();
+  }
+
+  drawFurnace(ctx, x, y, width, height, phase) {
+    const time = this.animationTime + phase;
+    const centerX = x + width / 2;
+    const chimneyWidth = width * 0.32;
+    const openingX = x + width * 0.19;
+    const openingY = y + height * 0.32;
+    const openingWidth = width * 0.62;
+    const openingHeight = height * 0.48;
+    const flicker = 0.88 + Math.sin(time * 8) * 0.08 + Math.sin(time * 13.7) * 0.04;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(0, 0, 0, 0.34)";
+    ctx.fillRect(x + 7, y + height - 2, width, 16);
+
+    ctx.fillStyle = "#222829";
+    ctx.fillRect(centerX - chimneyWidth / 2, y - 28, chimneyWidth, 45);
+    ctx.fillStyle = "#465052";
+    ctx.fillRect(centerX - chimneyWidth / 2 + 5, y - 24, chimneyWidth - 10, 37);
+    ctx.fillStyle = "#202526";
+    ctx.fillRect(centerX - chimneyWidth / 2 - 5, y - 30, chimneyWidth + 10, 7);
+    ctx.fillStyle = "#a77649";
+    ctx.fillRect(centerX - chimneyWidth / 2 - 2, y + 6, chimneyWidth + 4, 5);
+
+    const metal = ctx.createLinearGradient(x, y, x + width, y + height);
+    metal.addColorStop(0, "#4a4b44");
+    metal.addColorStop(0.45, "#282d2e");
+    metal.addColorStop(1, "#171c1d");
+    ctx.fillStyle = metal;
+    ctx.strokeStyle = "#aa7749";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(x, y, width, height, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "rgba(221, 184, 123, 0.22)";
+    ctx.fillRect(x + 7, y + 8, width - 14, 3);
+    ctx.fillStyle = "#191e1f";
+    ctx.fillRect(x + 7, y + height - 10, width - 14, 8);
+
+    for (const [boltX, boltY] of [
+      [x + 8, y + 10], [x + width - 8, y + 10],
+      [x + 8, y + height - 17], [x + width - 8, y + height - 17]
+    ]) {
+      ctx.fillStyle = "#c18a57";
+      ctx.beginPath();
+      ctx.arc(boltX, boltY, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#543c2b";
+      ctx.fillRect(boltX - 1, boltY - 0.5, 2, 1);
+    }
+
+    const glowRadius = openingWidth * flicker;
+    const glow = ctx.createRadialGradient(
+      centerX, openingY + openingHeight * 0.68, 2,
+      centerX, openingY + openingHeight * 0.68, glowRadius
+    );
+    glow.addColorStop(0, "rgba(255, 190, 80, 0.72)");
+    glow.addColorStop(0.42, "rgba(238, 92, 28, 0.32)");
+    glow.addColorStop(1, "rgba(214, 64, 18, 0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(x - 10, y + 10, width + 20, height);
+
+    ctx.fillStyle = "#140f0d";
+    ctx.strokeStyle = "#895d3e";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(openingX, openingY + openingHeight);
+    ctx.lineTo(openingX, openingY + 13);
+    ctx.quadraticCurveTo(openingX, openingY, centerX, openingY);
+    ctx.quadraticCurveTo(openingX + openingWidth, openingY, openingX + openingWidth, openingY + 13);
+    ctx.lineTo(openingX + openingWidth, openingY + openingHeight);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    const coalY = openingY + openingHeight - 8;
+    ctx.fillStyle = "#211813";
+    for (let index = 0; index < 5; index += 1) {
+      const coalX = openingX + 8 + index * (openingWidth - 16) / 4;
+      ctx.beginPath();
+      ctx.ellipse(coalX, coalY + (index % 2) * 2, 5, 3, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    this.drawFlame(ctx, centerX - openingWidth * 0.2, coalY + 2, openingHeight * 0.62, time, 0.3);
+    this.drawFlame(ctx, centerX + openingWidth * 0.1, coalY + 2, openingHeight * 0.8, time, 1.7);
+    this.drawFlame(ctx, centerX + openingWidth * 0.25, coalY + 2, openingHeight * 0.53, time, 2.8);
+    ctx.restore();
+  }
+
+  drawFlame(ctx, x, baseY, size, time, phase) {
+    const sway = Math.sin(time * 7 + phase) * size * 0.11;
+    const height = size * (0.72 + (Math.sin(time * 11 + phase) + 1) * 0.12);
+    const width = size * 0.36;
+    const flame = ctx.createLinearGradient(x, baseY - height, x, baseY);
+    flame.addColorStop(0, "#ffe8a0");
+    flame.addColorStop(0.28, "#ffb43f");
+    flame.addColorStop(1, "#db451c");
+    ctx.fillStyle = flame;
+    ctx.beginPath();
+    ctx.moveTo(x - width * 0.45, baseY);
+    ctx.bezierCurveTo(x - width * 0.68, baseY - height * 0.34, x - width * 0.04 + sway, baseY - height * 0.54, x + sway, baseY - height);
+    ctx.bezierCurveTo(x + width * 0.1 + sway, baseY - height * 0.55, x + width * 0.74, baseY - height * 0.42, x + width * 0.48, baseY);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  drawBellows(ctx, x, y, scale, phase, direction) {
+    const time = this.animationTime + phase;
+    const compression = 0.82 + (Math.sin(time * 2.7) + 1) * 0.08;
+    const height = 31 * scale;
+    const bodyStart = 12 * scale;
+    const bodyEnd = bodyStart + 48 * scale * compression;
+    const baseY = height + 10 * scale;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(direction, 1);
+    ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
+    ctx.fillRect(0, baseY, 82 * scale, 5 * scale);
+
+    ctx.fillStyle = "#252b2c";
+    ctx.fillRect(3 * scale, 2 * scale, 7 * scale, baseY);
+    ctx.fillStyle = "#a57549";
+    ctx.fillRect(1 * scale, baseY - 2 * scale, 12 * scale, 4 * scale);
+    ctx.beginPath();
+    ctx.arc(6.5 * scale, baseY + 4 * scale, 4 * scale, 0, Math.PI * 2);
+    ctx.fillStyle = "#c18a57";
+    ctx.fill();
+
+    const leather = ctx.createLinearGradient(0, y, 0, height);
+    leather.addColorStop(0, "#976340");
+    leather.addColorStop(0.5, "#5c3a28");
+    leather.addColorStop(1, "#38271d");
+    ctx.fillStyle = leather;
+    ctx.strokeStyle = "#c18a57";
+    ctx.lineWidth = 1.6 * scale;
+    ctx.beginPath();
+    ctx.moveTo(bodyStart, 4 * scale);
+    ctx.lineTo(bodyStart + 9 * scale, 0);
+    ctx.lineTo(bodyStart + 19 * scale, 4 * scale);
+    ctx.lineTo(bodyStart + 29 * scale, 0);
+    ctx.lineTo(bodyEnd, 4 * scale);
+    ctx.lineTo(bodyEnd, height - 4 * scale);
+    ctx.lineTo(bodyStart + 29 * scale, height);
+    ctx.lineTo(bodyStart + 19 * scale, height - 4 * scale);
+    ctx.lineTo(bodyStart + 9 * scale, height);
+    ctx.lineTo(bodyStart, height - 4 * scale);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(225, 175, 112, 0.5)";
+    ctx.lineWidth = 1 * scale;
+    for (let fold = 1; fold <= 3; fold += 1) {
+      const foldX = bodyStart + fold * 8 * scale;
+      ctx.beginPath();
+      ctx.moveTo(foldX, 4 * scale);
+      ctx.lineTo(foldX + 4 * scale, height / 2);
+      ctx.lineTo(foldX, height - 4 * scale);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = "#343b3c";
+    ctx.fillRect(bodyEnd - 2 * scale, 1 * scale, 7 * scale, height - 2 * scale);
+    ctx.fillStyle = "#bf8b55";
+    ctx.fillRect(bodyEnd + 4 * scale, height * 0.42, 17 * scale, 4 * scale);
+    ctx.fillStyle = "#d9ad6c";
+    ctx.fillRect(bodyEnd + 16 * scale, height * 0.36, 3 * scale, 16 * scale);
+    ctx.restore();
+  }
+
+  drawCharcoal(ctx, x, y, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
+    ctx.beginPath();
+    ctx.ellipse(0, 5, 78, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const coals = [
+      [-55, -4, 17, 9], [-34, -9, 20, 12], [-9, -5, 18, 10],
+      [13, -11, 20, 13], [40, -6, 21, 11], [58, -2, 14, 8],
+      [-22, -18, 13, 9], [24, -21, 15, 10], [0, -21, 12, 9]
+    ];
+    coals.forEach(([cx, cy, rx, ry], index) => {
+      ctx.fillStyle = ["#17191a", "#252727", "#302a23"][index % 3];
+      ctx.strokeStyle = "rgba(183, 132, 81, 0.28)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, (index % 3 - 1) * 0.12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "rgba(210, 117, 49, 0.28)";
+      ctx.fillRect(cx - 3, cy - 3, 5, 1.5);
+    });
+    ctx.restore();
+  }
+
+  drawEmbers(ctx) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (const ember of this.embers) {
+      const pulse = 0.45 + (Math.sin(this.animationTime * 5 + ember.phase) + 1) * 0.25;
+      ctx.globalAlpha = pulse;
+      ctx.fillStyle = ember.phase % 2 > 1 ? "#ffb34f" : "#e97732";
+      ctx.shadowColor = "#f4772c";
+      ctx.shadowBlur = 7;
+      ctx.beginPath();
+      ctx.arc(ember.x, ember.y, ember.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   drawRail(ctx, x1, y1, x2, y2, selected) {
     ctx.save();
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const length = Math.hypot(dx, dy);
+    const tangentX = dx / length;
+    const tangentY = dy / length;
+    const normalX = tangentY;
+    const normalY = -tangentX;
+    const supports = Math.floor(length / 105);
+    for (let index = 1; index <= supports; index += 1) {
+      const ratio = index / (supports + 1);
+      const px = x1 + dx * ratio;
+      const py = y1 + dy * ratio;
+      const footX = px - normalX * 28;
+      const footY = py - normalY * 28;
+      ctx.lineCap = "square";
+      ctx.beginPath();
+      ctx.moveTo(px - normalX * 7, py - normalY * 7);
+      ctx.lineTo(footX, footY);
+      ctx.strokeStyle = "#181c1d";
+      ctx.lineWidth = 10;
+      ctx.stroke();
+      ctx.strokeStyle = "#626a69";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(footX - tangentX * 10, footY - tangentY * 10);
+      ctx.lineTo(footX + tangentX * 10, footY + tangentY * 10);
+      ctx.strokeStyle = "#252b2c";
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.fillStyle = "#c18a57";
+      ctx.beginPath();
+      ctx.arc(footX, footY, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     ctx.lineCap = "round";
     ctx.beginPath();
     ctx.moveTo(x1, y1 + 6);
@@ -774,16 +1118,22 @@ class Game {
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
-    ctx.strokeStyle = selected ? "#e4b46e" : "#79583b";
-    ctx.lineWidth = 14;
+    ctx.strokeStyle = selected ? "#727b7a" : "#343b3c";
+    ctx.lineWidth = 16;
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(x1, y1 - 2);
-    ctx.lineTo(x2, y2 - 2);
-    ctx.strokeStyle = selected ? "#ffe0a2" : "#bd8053";
-    ctx.lineWidth = 5;
+    ctx.moveTo(x1 + normalX * 3, y1 + normalY * 3);
+    ctx.lineTo(x2 + normalX * 3, y2 + normalY * 3);
+    ctx.strokeStyle = selected ? "#e4b46e" : "#a6764c";
+    ctx.lineWidth = 4;
     ctx.stroke();
-    ctx.fillStyle = "#d7ad68";
+    ctx.beginPath();
+    ctx.moveTo(x1 + normalX * 5, y1 + normalY * 5);
+    ctx.lineTo(x2 + normalX * 5, y2 + normalY * 5);
+    ctx.strokeStyle = "rgba(191, 197, 190, 0.7)";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.fillStyle = "#d5a666";
     for (const [x, y] of [[x1, y1], [x2, y2]]) {
       ctx.beginPath();
       ctx.arc(x, y, 4, 0, Math.PI * 2);
@@ -866,7 +1216,7 @@ class Game {
     for (let index = 0; index < 2; index += 1) {
       const x = mechanism.x + (index === 0 ? -gap : gap);
       const phase = index === 0 ? mechanism.angle : -mechanism.angle;
-      this.drawGear(ctx, x, mechanism.y, radius, phase, selected, calibrated);
+      this.drawGear(ctx, x, mechanism.y, radius, phase, selected, calibrated, index === 0 ? "bronze" : "iron");
     }
     ctx.save();
     ctx.fillStyle = selected ? "#f1cc86" : "#c6975e";
@@ -883,8 +1233,11 @@ class Game {
     ctx.restore();
   }
 
-  drawGear(ctx, x, y, radius, phase, selected, calibrated) {
+  drawGear(ctx, x, y, radius, phase, selected, calibrated, material) {
     const teeth = 12;
+    const palette = material === "iron"
+      ? { body: "#4b5558", edge: "#aeb8b6", hub: "#222a2c", hubEdge: "#879493" }
+      : { body: "#9b6036", edge: "#dfa164", hub: "#42291d", hubEdge: "#c18a57" };
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(phase);
@@ -900,16 +1253,16 @@ class Game {
       else ctx.lineTo(px, py);
     }
     ctx.closePath();
-    ctx.fillStyle = calibrated ? "#72815f" : "#90623f";
+    ctx.fillStyle = palette.body;
     ctx.fill();
-    ctx.strokeStyle = selected ? "#e3bd78" : "#c18a57";
+    ctx.strokeStyle = selected ? "#f0ce8c" : palette.edge;
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(0, 0, radius * 0.55, 0, Math.PI * 2);
-    ctx.fillStyle = "#2a211b";
+    ctx.fillStyle = palette.hub;
     ctx.fill();
-    ctx.strokeStyle = "rgba(215, 173, 104, 0.55)";
+    ctx.strokeStyle = palette.hubEdge;
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.beginPath();
@@ -922,6 +1275,13 @@ class Game {
     ctx.arc(0, 0, 3, 0, Math.PI * 2);
     ctx.fillStyle = "#d5b477";
     ctx.fill();
+    if (calibrated) {
+      ctx.beginPath();
+      ctx.arc(0, 0, radius + 3, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(173, 192, 150, 0.8)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
     ctx.restore();
   }
 }
