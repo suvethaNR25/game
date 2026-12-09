@@ -4,6 +4,7 @@ const STORAGE_KEY = "blacksmith-bellows-progress-v1";
 const WIDTH = 960;
 const HEIGHT = 540;
 const STEP = Math.PI / 36;
+const FINE_STEP = Math.PI / 180;
 const LEVELS = [
   {
     title: "The First Forge",
@@ -159,15 +160,19 @@ class Mechanism {
     return Math.atan2(this.to[1] - this.from[1], this.to[0] - this.from[0]);
   }
 
-  rotate(direction) {
-    this.angle += direction * STEP;
+  rotate(direction, increment = STEP) {
+    this.angle += direction * increment;
+  }
+
+  calibrationError() {
+    let difference = this.angle - this.targetAngle();
+    while (difference > Math.PI) difference -= Math.PI * 2;
+    while (difference < -Math.PI) difference += Math.PI * 2;
+    return difference;
   }
 
   isCalibrated() {
-    const difference = this.type === "gear"
-      ? this.angle
-      : this.angle - this.targetAngle();
-    return Math.abs(difference) < STEP / 2;
+    return Math.abs(this.calibrationError()) <= FINE_STEP / 2;
   }
 
   endpoints() {
@@ -345,6 +350,12 @@ class Game {
     document.querySelectorAll("[data-action='rotate-clockwise']").forEach((button) => {
       button.addEventListener("click", () => this.rotateSelected(1));
     });
+    document.querySelectorAll("[data-action='micrometer-counterclockwise']").forEach((button) => {
+      button.addEventListener("click", () => this.rotateSelected(-1, FINE_STEP));
+    });
+    document.querySelectorAll("[data-action='micrometer-clockwise']").forEach((button) => {
+      button.addEventListener("click", () => this.rotateSelected(1, FINE_STEP));
+    });
     document.querySelector("#release-button").addEventListener("click", () => this.releaseMarble());
     document.querySelector("#pause-button").addEventListener("click", () => this.pause());
     document.querySelector("#restart-button").addEventListener("click", () => this.restart());
@@ -453,6 +464,7 @@ class Game {
     this.showScreen("game-screen");
     this.renderMechanismList();
     this.updateHud();
+    this.updateCalibrationStatus();
   }
 
   restart() {
@@ -470,19 +482,33 @@ class Game {
     this.selectedId = id;
     this.renderMechanismList();
     this.updateHud();
+    this.updateCalibrationStatus();
   }
 
-  rotateSelected(direction) {
+  rotateSelected(direction, increment = STEP) {
     const mechanism = this.getSelectedMechanism();
     if (!mechanism || this.state === "playing" || this.state === "complete" || this.state === "failed") return;
-    mechanism.rotate(direction);
+    mechanism.rotate(direction, increment);
     this.moves += 1;
     this.renderMechanismList();
     this.updateHud();
+    this.updateCalibrationStatus();
+  }
+
+  updateCalibrationStatus() {
     if (this.allCalibrated()) {
       document.querySelector("#stage-caption").textContent = "All mechanisms aligned. Release the marble!";
       this.status.textContent = "Safe route calibrated. Release the marble when ready.";
+      return;
     }
+
+    const selected = this.getSelectedMechanism();
+    const remaining = this.mechanisms.filter((mechanism) => !mechanism.isCalibrated()).length;
+    const detail = selected && !selected.isCalibrated()
+      ? document.querySelector("#calibration-feedback").textContent
+      : `${remaining} mechanism${remaining === 1 ? "" : "s"} still need alignment`;
+    document.querySelector("#stage-caption").textContent = `Calibration required · ${detail}`;
+    this.status.textContent = detail;
   }
 
   allCalibrated() {
@@ -546,6 +572,7 @@ class Game {
       this.moves += Math.abs(snapped);
       this.renderMechanismList();
       this.updateHud();
+      this.updateCalibrationStatus();
     }
   }
 
@@ -669,7 +696,7 @@ class Game {
     const selected = this.getSelectedMechanism();
     document.querySelector("#selected-mechanism-name").textContent = selected ? selected.name : "—";
     const canAdjust = !["playing", "complete", "failed"].includes(this.state);
-    document.querySelectorAll("[data-action^='rotate-']").forEach((button) => {
+    document.querySelectorAll("[data-action^='rotate-'], [data-action^='micrometer-']").forEach((button) => {
       button.disabled = !canAdjust;
     });
     document.querySelectorAll(".mechanism-chip").forEach((button) => {
@@ -680,6 +707,16 @@ class Game {
       const angle = selected ? selected.angle * 180 / Math.PI * direction : 0;
       thimble.style.transform = `rotate(${angle.toFixed(1)}deg)`;
     });
+    const reading = selected ? selected.calibrationError() * 180 / Math.PI : 0;
+    const displayReading = Math.abs(reading) < 0.05 ? 0 : reading;
+    const calibrated = selected && selected.isCalibrated();
+    document.querySelector("#micrometer-value").textContent =
+      `${displayReading > 0 ? "+" : ""}${displayReading.toFixed(1)}°`;
+    const feedback = document.querySelector("#calibration-feedback");
+    feedback.className = `calibration-feedback ${calibrated ? "is-calibrated" : "needs-adjustment"}`;
+    feedback.textContent = calibrated
+      ? `${selected.name} calibrated`
+      : `Turn ${reading > 0 ? "counterclockwise" : "clockwise"} ${Math.abs(reading).toFixed(1)}° to align`;
     document.querySelector("#release-button").disabled = !this.allCalibrated() || !canAdjust;
   }
 

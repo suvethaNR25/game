@@ -532,6 +532,88 @@ canvas {
   text-transform: none;
 }
 
+.micrometer-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.45rem 0.75rem;
+  margin-bottom: 0.65rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid rgba(215, 173, 104, 0.2);
+  background:
+    linear-gradient(90deg, rgba(215, 173, 104, 0.06), transparent 58%),
+    rgba(13, 12, 11, 0.36);
+}
+
+.micrometer-readout {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 0.1rem 0.55rem;
+}
+
+.micrometer-label,
+.micrometer-zero {
+  color: var(--muted);
+  font-size: 0.58rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+#micrometer-value {
+  color: #e4b46e;
+  font-family: var(--serif);
+  font-size: 1.22rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.micrometer-zero {
+  grid-column: 1 / -1;
+  font-size: 0.52rem;
+  letter-spacing: 0.06em;
+}
+
+.micrometer-adjusters {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.micrometer-adjusters button {
+  min-width: 48px;
+  min-height: 34px;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid rgba(215, 173, 104, 0.3);
+  border-radius: 2px;
+  background: #29231d;
+  color: var(--paper);
+  cursor: pointer;
+  font-family: var(--serif);
+  font-size: 0.78rem;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.micrometer-adjusters button:hover:not(:disabled) {
+  border-color: var(--brass);
+  background: rgba(215, 173, 104, 0.13);
+}
+
+.micrometer-adjusters button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.calibration-feedback {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #d3a56a;
+  font-size: 0.65rem;
+  line-height: 1.4;
+}
+
+.calibration-feedback.is-calibrated {
+  color: #a9c092;
+}
+
 .mechanism-list {
   display: flex;
   flex-wrap: wrap;

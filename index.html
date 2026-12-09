@@ -50,6 +50,7 @@
           <p><kbd>Esc</kbd><span>Pause</span></p>
           <p><span class="control-key">Pointer</span><span>Select or drag mechanisms</span></p>
           <p><span class="control-key">Screw</span><span>Rotate selected mechanism 5°</span></p>
+          <p><span class="control-key">Micrometer</span><span>Fine adjustment by 1°</span></p>
         </div>
         <button id="back-from-instructions" class="text-button" type="button">← Back to the forge</button>
       </section>
@@ -110,7 +111,19 @@
             <div id="mechanism-list" class="mechanism-list" aria-label="Puzzle mechanisms"></div>
           </div>
           <div class="adjustment-controls">
-            <p class="deck-label">Fine adjustment <span id="selected-mechanism-name">Bridge 1</span></p>
+            <p class="deck-label">Screw-thimble adjustment <span id="selected-mechanism-name">Bridge 1</span></p>
+            <div class="micrometer-panel">
+              <div class="micrometer-readout">
+                <span class="micrometer-label">Micrometer offset</span>
+                <output id="micrometer-value" aria-live="polite">+0.0°</output>
+                <span class="micrometer-zero">±0.5° tolerance</span>
+              </div>
+              <div class="micrometer-adjusters" aria-label="One-degree micrometer adjustment">
+                <button type="button" data-action="micrometer-counterclockwise" aria-label="Adjust one degree counterclockwise">−1°</button>
+                <button type="button" data-action="micrometer-clockwise" aria-label="Adjust one degree clockwise">+1°</button>
+              </div>
+              <p id="calibration-feedback" class="calibration-feedback needs-adjustment" role="status" aria-live="polite">Select a mechanism to calibrate.</p>
+            </div>
             <div class="mechanism-controls">
               <button class="screw-control" type="button" data-action="rotate-counterclockwise" aria-label="Rotate selected mechanism counterclockwise">
                 <span class="screw-thimble" data-direction="-1" aria-hidden="true"></span><span>Rotate left</span>
@@ -122,7 +135,7 @@
             </div>
           </div>
         </div>
-        <p class="control-hint">Select or drag a component, then turn the screw-thimbles or use <kbd>A</kbd>/<kbd>D</kbd>. Press <kbd>Space</kbd> to release, <kbd>R</kbd> to restart, <kbd>Esc</kbd> to pause.</p>
+        <p class="control-hint">Select or drag a component; turn screw-thimbles for 5° steps or use the micrometer for 1° steps. Press <kbd>A</kbd>/<kbd>D</kbd> to rotate, <kbd>Space</kbd> to release, <kbd>R</kbd> to restart, <kbd>Esc</kbd> to pause.</p>
       </section>
 
       <p id="game-status" role="status" aria-live="polite">Forge chamber ready.</p>
