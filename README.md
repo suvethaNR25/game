@@ -23,8 +23,10 @@ browsers do not allow a page to close a tab it did not open.
    micrometer's **−1° / +1°** controls for fine adjustment. **A / D** or the
    arrow keys also turn the selected component; you can select and drag a
    bridge or gear pair on the canvas.
-3. Align every bridge and gear pair to within half a degree. The release
-   control unlocks when the full route is calibrated.
+3. Align every bridge and puzzle ring to within half a degree. Gear rings
+   rotate together with their connected gears and stop at their mechanical
+   limits. The release control unlocks when all rings and the full route are
+   calibrated.
 4. Release the marble with the button or **Space**. Use **R** to restart and
    **Esc** to pause.
 
@@ -50,8 +52,11 @@ bronze and iron gears, and riveted metal tracks. The scene is drawn at runtime
 on Canvas, so no external assets or network access are required.
 
 Coupled gears are connected in a gear train: neighboring gears turn in opposite
-directions according to their tooth-count ratio. Gear alignment and train
-synchronization are both required before a chamber is calibrated.
+directions according to their tooth-count ratio. Each gear carries an animated
+puzzle ring with a reference marker and alignment target. The ring alignment
+readout shows progress, while mechanical stops prevent rotation beyond the
+train's allowed range. Every ring must align and the train must remain
+synchronized before a chamber is calibrated.
 
 ## Browser support
 

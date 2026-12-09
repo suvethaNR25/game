@@ -143,6 +143,40 @@ function angleDifference(angle, target) {
   return difference;
 }
 
+class PuzzleRing {
+  constructor(config) {
+    this.id = config.id;
+    this.gearId = config.gearId;
+    this.x = config.x;
+    this.y = config.y;
+    this.radius = config.radius;
+    this.material = config.material;
+    this.targetAngle = config.targetAngle;
+    this.minAngle = config.minAngle;
+    this.maxAngle = config.maxAngle;
+    this.angle = config.angle;
+    this.renderAngle = config.angle;
+  }
+
+  setAngle(angle) {
+    this.angle = angle;
+  }
+
+  isWithinLimits(angle) {
+    return angle >= this.minAngle && angle <= this.maxAngle;
+  }
+
+  isAligned() {
+    return Math.abs(angleDifference(this.angle, this.targetAngle)) <= FINE_STEP / 2;
+  }
+
+  update(dt) {
+    const difference = angleDifference(this.angle, this.renderAngle);
+    this.renderAngle += difference * Math.min(1, dt * 14);
+    if (Math.abs(difference) < 0.001) this.renderAngle = this.angle;
+  }
+}
+
 class Gear {
   constructor(config) {
     this.id = config.id;
@@ -151,6 +185,8 @@ class Gear {
     this.radius = config.radius;
     this.teeth = config.teeth;
     this.material = config.material;
+    this.minAngle = config.minAngle;
+    this.maxAngle = config.maxAngle;
     this.angle = config.angle;
     this.renderAngle = config.angle;
   }
@@ -163,47 +199,77 @@ class Gear {
 }
 
 class GearTrain {
-  constructor(gears, connections) {
+  constructor(gears, connections, rings) {
     this.gears = gears;
     this.gearsById = new Map(gears.map((gear) => [gear.id, gear]));
     this.connections = connections;
+    this.rings = rings;
+    this.ringsByGearId = new Map(rings.map((ring) => [ring.gearId, ring]));
   }
 
   rotateFrom(id, rotation) {
     const source = this.gearsById.get(id);
-    if (!source) return;
-    source.angle += rotation;
-    const queue = [source];
-    const visited = new Set([source.id]);
+    if (!source) return false;
+    const sourceAngle = source.angle + rotation;
+    const sourceRing = this.ringsByGearId.get(id);
+    if (sourceAngle < source.minAngle || sourceAngle > source.maxAngle ||
+      (sourceRing && !sourceRing.isWithinLimits(sourceAngle))) return false;
+    const proposedAngles = new Map([[source.id, sourceAngle]]);
+    const queue = [source.id];
 
     while (queue.length) {
-      const current = queue.shift();
+      const currentId = queue.shift();
+      const current = this.gearsById.get(currentId);
       for (const connection of this.connections) {
         const neighborId = connection.from === current.id
           ? connection.to
           : connection.to === current.id ? connection.from : null;
-        if (!neighborId || visited.has(neighborId)) continue;
+        if (!neighborId) continue;
         const neighbor = this.gearsById.get(neighborId);
         if (!neighbor) continue;
-        neighbor.angle = -current.angle * current.teeth / neighbor.teeth;
-        visited.add(neighborId);
-        queue.push(neighbor);
+        const nextAngle = -proposedAngles.get(current.id) * current.teeth / neighbor.teeth;
+        if (proposedAngles.has(neighborId)) {
+          if (Math.abs(angleDifference(proposedAngles.get(neighborId), nextAngle)) > 0.001) return false;
+          continue;
+        }
+        const ring = this.ringsByGearId.get(neighborId);
+        if (nextAngle < neighbor.minAngle || nextAngle > neighbor.maxAngle ||
+          (ring && !ring.isWithinLimits(nextAngle))) return false;
+        proposedAngles.set(neighborId, nextAngle);
+        queue.push(neighborId);
       }
     }
+
+    proposedAngles.forEach((angle, gearId) => {
+      const gear = this.gearsById.get(gearId);
+      gear.angle = angle;
+      const ring = this.ringsByGearId.get(gearId);
+      if (ring) ring.setAngle(angle);
+    });
+    return true;
   }
 
   isSynchronized() {
-    return this.connections.every((connection) => {
+    const gearsAligned = this.connections.every((connection) => {
       const from = this.gearsById.get(connection.from);
       const to = this.gearsById.get(connection.to);
       if (!from || !to) return false;
       const expected = -from.angle * from.teeth / to.teeth;
       return Math.abs(angleDifference(to.angle, expected)) < 0.001;
     });
+    const ringsAligned = this.rings.every((ring) => {
+      const gear = this.gearsById.get(ring.gearId);
+      return gear &&
+        Math.abs(angleDifference(ring.angle, gear.angle)) < 0.001 &&
+        ring.isWithinLimits(ring.angle) &&
+        ring.isAligned();
+    });
+    return gearsAligned && ringsAligned;
   }
 
   update(dt) {
     this.gears.forEach((gear) => gear.update(dt));
+    this.rings.forEach((ring) => ring.update(dt));
   }
 }
 
@@ -227,7 +293,9 @@ class Mechanism {
     if (type === "gear") {
       const gearOffset = 22;
       const radius = 23;
-      this.gearTrain = new GearTrain([
+      const minAngle = -Math.PI / 3;
+      const maxAngle = Math.PI / 3;
+      const gears = [
         new Gear({
           id: `${this.id}-driver`,
           x: this.x - gearOffset,
@@ -235,6 +303,8 @@ class Mechanism {
           radius,
           teeth: 12,
           material: "bronze",
+          minAngle,
+          maxAngle,
           angle: this._angle
         }),
         new Gear({
@@ -244,9 +314,28 @@ class Mechanism {
           radius,
           teeth: 12,
           material: "iron",
+          minAngle,
+          maxAngle,
           angle: -this._angle
         })
-      ], [{ from: `${this.id}-driver`, to: `${this.id}-follower` }]);
+      ];
+      const rings = gears.map((gear) => new PuzzleRing({
+        id: `${gear.id}-ring`,
+        gearId: gear.id,
+        x: gear.x,
+        y: gear.y,
+        radius: gear.radius + 8,
+        material: gear.material,
+        targetAngle: 0,
+        minAngle,
+        maxAngle,
+        angle: gear.angle
+      }));
+      this.gearTrain = new GearTrain(
+        gears,
+        [{ from: `${this.id}-driver`, to: `${this.id}-follower` }],
+        rings
+      );
     }
   }
 
@@ -261,9 +350,10 @@ class Mechanism {
 
   rotate(direction, increment = STEP) {
     if (this.gearTrain) {
-      this.gearTrain.rotateFrom(`${this.id}-driver`, direction * increment);
+      return this.gearTrain.rotateFrom(`${this.id}-driver`, direction * increment);
     } else {
       this._angle += direction * increment;
+      return true;
     }
   }
 
@@ -589,11 +679,16 @@ class Game {
   rotateSelected(direction, increment = STEP) {
     const mechanism = this.getSelectedMechanism();
     if (!mechanism || this.state === "playing" || this.state === "complete" || this.state === "failed") return;
-    mechanism.rotate(direction, increment);
-    this.moves += 1;
+    const rotated = mechanism.rotate(direction, increment);
+    if (rotated) {
+      this.moves += 1;
+    } else {
+      this.status.textContent = "Mechanical stop reached. Reverse rotation to move away from the limit.";
+      document.querySelector("#stage-caption").textContent = "Mechanical stop reached · reverse rotation to continue.";
+    }
     this.renderMechanismList();
     this.updateHud();
-    this.updateCalibrationStatus();
+    if (rotated) this.updateCalibrationStatus();
   }
 
   updateCalibrationStatus() {
@@ -669,11 +764,15 @@ class Game {
     while (adjustment < -Math.PI) adjustment += Math.PI * 2;
     const snapped = Math.round(adjustment / STEP);
     if (snapped) {
-      mechanism.rotate(snapped);
-      this.moves += Math.abs(snapped);
+      const rotated = mechanism.rotate(snapped);
+      if (rotated) this.moves += Math.abs(snapped);
+      else {
+        this.status.textContent = "Mechanical stop reached. Reverse rotation to move away from the limit.";
+        document.querySelector("#stage-caption").textContent = "Mechanical stop reached · reverse rotation to continue.";
+      }
       this.renderMechanismList();
       this.updateHud();
-      this.updateCalibrationStatus();
+      if (rotated) this.updateCalibrationStatus();
     }
   }
 
@@ -821,6 +920,14 @@ class Game {
     feedback.textContent = calibrated
       ? `${selected.name} calibrated`
       : `Turn ${reading > 0 ? "counterclockwise" : "clockwise"} ${Math.abs(reading).toFixed(1)}° to align`;
+    const ringAlignment = document.querySelector("#ring-alignment");
+    const rings = selected && selected.gearTrain ? selected.gearTrain.rings : [];
+    ringAlignment.hidden = !rings.length;
+    if (rings.length) {
+      const aligned = rings.filter((ring) => ring.isAligned()).length;
+      ringAlignment.textContent = `Puzzle rings ${aligned}/${rings.length} aligned`;
+      ringAlignment.className = `ring-alignment ${aligned === rings.length ? "is-aligned" : "needs-alignment"}`;
+    }
     document.querySelector("#release-button").disabled = !this.allCalibrated() || !canAdjust;
   }
 
@@ -1349,6 +1456,9 @@ class Game {
   drawGearPair(ctx, mechanism) {
     const selected = this.selectedId === mechanism.id;
     const calibrated = mechanism.isCalibrated();
+    for (const ring of mechanism.gearTrain.rings) {
+      this.drawPuzzleRing(ctx, ring, selected);
+    }
     for (const gear of mechanism.gearTrain.gears) {
       this.drawGear(ctx, gear.x, gear.y, gear.radius, gear.renderAngle, selected, calibrated, gear.material, gear.teeth);
     }
@@ -1364,6 +1474,47 @@ class Game {
       ctx.arc(mechanism.x, mechanism.y, 54, 0, Math.PI * 2);
       ctx.stroke();
     }
+    ctx.restore();
+  }
+
+  drawPuzzleRing(ctx, ring, selected) {
+    const aligned = ring.isAligned();
+    const edge = ring.material === "iron" ? "#aeb8b6" : "#dfa164";
+    ctx.save();
+    ctx.translate(ring.x, ring.y);
+    ctx.strokeStyle = aligned ? "#b9d39b" : edge;
+    ctx.lineWidth = selected ? 2.5 : 1.8;
+    ctx.globalAlpha = aligned ? 0.92 : 0.74;
+    ctx.beginPath();
+    ctx.arc(0, 0, ring.radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.rotate(ring.renderAngle);
+    for (let tick = 0; tick < 12; tick += 1) {
+      const angle = tick / 12 * Math.PI * 2;
+      const innerRadius = ring.radius - (tick % 3 === 0 ? 6 : 3);
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(angle) * innerRadius, Math.sin(angle) * innerRadius);
+      ctx.lineTo(Math.cos(angle) * (ring.radius + 1), Math.sin(angle) * (ring.radius + 1));
+      ctx.stroke();
+    }
+    ctx.strokeStyle = aligned ? "#c5e0a7" : "#f1cc86";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(ring.radius - 8, 0);
+    ctx.lineTo(ring.radius + 2, 0);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(ring.x, ring.y);
+    ctx.rotate(ring.targetAngle);
+    ctx.strokeStyle = "#f4e3bf";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(ring.radius - 2, -3);
+    ctx.lineTo(ring.radius + 3, 0);
+    ctx.lineTo(ring.radius - 2, 3);
+    ctx.stroke();
     ctx.restore();
   }
 
