@@ -39,8 +39,73 @@
         <button id="back-to-menu" type="button">Back to the forge</button>
       </section>
 
+      <section id="game-screen" class="screen" aria-labelledby="level-title" hidden>
+        <header class="game-header">
+          <div>
+            <p class="eyebrow">Current chamber</p>
+            <h2 id="level-title">The First Forge</h2>
+          </div>
+          <div class="game-actions" aria-label="Game controls">
+            <button id="pause-button" type="button" aria-label="Pause game">Pause</button>
+            <button id="restart-button" type="button" aria-label="Restart level">Restart</button>
+          </div>
+        </header>
+
+        <dl class="game-hud" aria-label="Game status">
+          <div><dt>Phase</dt><dd id="phase-value">Calibration</dd></div>
+          <div><dt>Score</dt><dd id="score-value">0</dd></div>
+          <div><dt>Time</dt><dd id="timer-value">00:00</dd></div>
+          <div><dt>Marble</dt><dd id="marble-status">Waiting</dd></div>
+          <div><dt>Calibration</dt><dd id="calibration-progress">0%</dd></div>
+          <div><dt>Gears</dt><dd id="gear-status">Uncoupled</dd></div>
+        </dl>
+
+        <div class="game-stage">
+          <canvas id="game-canvas" aria-label="Blacksmith Bellows puzzle chamber">
+            Your browser does not support HTML canvas.
+          </canvas>
+        </div>
+
+        <nav class="mechanism-controls" aria-label="Mechanism controls">
+          <button type="button" data-action="rotate-counterclockwise" aria-label="Rotate selected mechanism counterclockwise">Rotate left</button>
+          <button type="button" data-action="rotate-clockwise" aria-label="Rotate selected mechanism clockwise">Rotate right</button>
+          <button type="button" data-action="release-marble" aria-label="Release marble">Release marble</button>
+        </nav>
+        <p class="control-hint">Drag a screw-thimble or select a mechanism. Use A / D to adjust, Space to release, R to restart, and Esc to pause.</p>
+      </section>
+
       <p id="game-status" role="status" aria-live="polite">Forge chamber ready.</p>
     </main>
+
+    <dialog id="pause-dialog" aria-labelledby="pause-title">
+      <h2 id="pause-title">Forge paused</h2>
+      <p>The chamber is still. Take a moment, then return to the work.</p>
+      <button id="resume-button" type="button">Resume</button>
+      <button id="pause-restart-button" type="button">Restart level</button>
+    </dialog>
+
+    <dialog id="completion-dialog" aria-labelledby="completion-title">
+      <p class="eyebrow">Chamber calibrated</p>
+      <h2 id="completion-title">A safe passage forged</h2>
+      <p id="completion-summary">The marble reached its destination.</p>
+      <button id="next-level-button" type="button">Next chamber</button>
+      <button id="completion-menu-button" type="button">Return to menu</button>
+    </dialog>
+
+    <dialog id="game-over-dialog" aria-labelledby="game-over-title">
+      <h2 id="game-over-title">The forge faltered</h2>
+      <p id="game-over-summary">The marble needs another attempt.</p>
+      <button id="retry-button" type="button">Try again</button>
+      <button id="game-over-menu-button" type="button">Return to menu</button>
+    </dialog>
+
+    <dialog id="victory-dialog" aria-labelledby="victory-title">
+      <p class="eyebrow">Masterwork complete</p>
+      <h2 id="victory-title">The bridges are gearbound</h2>
+      <p>Every route is safe. The forge is yours.</p>
+      <button id="victory-menu-button" type="button">Return to menu</button>
+    </dialog>
+
     <script src="script.js" defer></script>
   </body>
 </html>
